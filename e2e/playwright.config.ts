@@ -1,4 +1,4 @@
-﻿import { defineConfig } from '@playwright/test'
+import { defineConfig } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 
 const baseURL = 'http://127.0.0.1:4173'
@@ -7,7 +7,7 @@ export default defineConfig({
   testDir: './tests',
   use: { baseURL, browserName: 'chromium' },
   webServer: {
-    command: 'npm run dev -- --host 127.0.0.1 --port 4173 --strictPort',
+    command: 'node ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4173 --strictPort',
     cwd: fileURLToPath(new URL('../frontend/', import.meta.url)),
     url: baseURL,
   },
