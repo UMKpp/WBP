@@ -1,0 +1,49 @@
+﻿# .NET
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+.nuget-packages/
+.nuget-http-cache/
+.nuget-scratch/
+
+# Node and Vite
+node_modules/
+dist/
+.vite/
+.npm-cache/
+*.tsbuildinfo
+
+# SQLite
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.local
+appsettings.Local.json
+appsettings.*.Local.json
+secrets.json
+secrets/
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Test output
+TestResults/
+test-results/
+playwright-report/
+playwright/.cache/
+.playwright-browsers/
+coverage/
+*.trx
+*.coverage
+*.coveragexml
