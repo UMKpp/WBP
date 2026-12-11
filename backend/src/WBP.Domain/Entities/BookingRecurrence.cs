@@ -2,7 +2,7 @@ namespace WBP.Domain.Entities;
 
 public class BookingRecurrence
 {
-    public const int MaxOccurrences = 4;
+    public const int MaximumOccurrences = 4;
 
     public Guid Id { get; set; }
     public Guid UserId { get; set; }
