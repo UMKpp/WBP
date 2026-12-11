@@ -7,13 +7,13 @@ public class RefreshToken
     public required string TokenHash { get; set; }
 
     /// <summary>The creation time in UTC.</summary>
-    public DateTime CreatedAt { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
 
     /// <summary>The token expiry time in UTC.</summary>
-    public DateTime ExpiryDate { get; set; }
+    public DateTime ExpiresAtUtc { get; set; }
 
     /// <summary>The token revocation time in UTC, if revoked.</summary>
-    public DateTime? RevokedAt { get; set; }
+    public DateTime? RevokedAtUtc { get; set; }
     public Guid? ReplacedByTokenId { get; set; }
 
     public RefreshToken? ReplacedByToken { get; set; }
