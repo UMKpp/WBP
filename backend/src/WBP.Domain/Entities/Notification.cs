@@ -9,7 +9,7 @@ public class Notification
     public bool IsRead { get; set; }
 
     /// <summary>The creation time in UTC.</summary>
-    public DateTime CreatedAt { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
 
     public Booking? Booking { get; set; }
 }
