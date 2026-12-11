@@ -9,10 +9,10 @@ public class Booking
     public Guid ResourceId { get; set; }
 
     /// <summary>The booking start in UTC.</summary>
-    public DateTime StartTime { get; set; }
+    public DateTime StartTimeUtc { get; set; }
 
     /// <summary>The booking end in UTC.</summary>
-    public DateTime EndTime { get; set; }
+    public DateTime EndTimeUtc { get; set; }
     public BookingStatus Status { get; set; }
     public Guid? RecurrenceId { get; set; }
 
