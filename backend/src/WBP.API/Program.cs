@@ -1,3 +1,4 @@
+using WBP.API.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using WBP.Infrastructure.Identity;
@@ -7,9 +8,10 @@ var isDemoSeedRequested = args.Contains("--seed-demo", StringComparer.Ordinal);
 var builder = WebApplication.CreateBuilder(args.Where(argument => argument != "--seed-demo").ToArray());
 
 builder.Services.AddPersistence(builder.Configuration, builder.Environment.ContentRootPath);
-builder.Services.AddIdentityCore<ApplicationUser>(options => options.User.RequireUniqueEmail = true)
-    .AddRoles<IdentityRole<Guid>>()
-    .AddEntityFrameworkStores<ApplicationDbContext>();
+builder.Services.AddWbpAuthentication(builder.Configuration);
+builder.Services.AddWbpSwagger();
+builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
@@ -32,6 +34,25 @@ if (isDemoSeedRequested)
     return;
 }
 
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.MapControllers();
 app.MapHealthChecks("/health");
 
 app.Run();
