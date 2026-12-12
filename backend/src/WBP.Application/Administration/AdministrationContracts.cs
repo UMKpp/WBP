@@ -8,6 +8,9 @@ public static class WbpRoles
     public const string Manager = "Manager";
     public const string Admin = "Admin";
     public const string AllowedRolePattern = Employee + "|" + Manager + "|" + Admin;
+
+    public static bool WouldRemoveLastAdministrator(IEnumerable<string> currentRoles, string newRole, int administratorCount) =>
+        newRole != Admin && administratorCount <= 1 && currentRoles.Contains(Admin);
 }
 
 public sealed class UserQuery : PageQuery
@@ -19,7 +22,11 @@ public sealed class UserQuery : PageQuery
 }
 
 public sealed record UserDetails(Guid Id, string FullName, string? Email, Guid? TeamId, IReadOnlyList<string> Roles);
-public sealed record TeamDetails(Guid Id, string Name);
+public sealed record TeamDetails(Guid Id, string Name)
+{
+    public Guid? ManagerId { get; init; }
+}
+public sealed record SetTeamManagerRequest([property: System.Text.Json.Serialization.JsonRequired] Guid? ManagerId);
 public sealed record SetUserRoleRequest([Required, RegularExpression(WbpRoles.AllowedRolePattern)] string Role);
 public sealed record SetUserTeamRequest([property: System.Text.Json.Serialization.JsonRequired] Guid? TeamId);
 
@@ -37,6 +44,7 @@ public sealed record BookingPolicyDetails(Guid Id, int MaximumRoomBookingDuratio
 public interface IAdministrationService
 {
     Task<PageResult<UserDetails>> ListUsersAsync(UserQuery query, CancellationToken cancellationToken);
+    Task SetTeamManagerAsync(Guid teamId, SetTeamManagerRequest request, CancellationToken cancellationToken);
     Task<PageResult<TeamDetails>> ListTeamsAsync(PageQuery query, CancellationToken cancellationToken);
     Task SetUserRoleAsync(Guid userId, SetUserRoleRequest request, Guid actingAdminId,
         CancellationToken cancellationToken);
