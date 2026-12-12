@@ -137,3 +137,63 @@ Use `Authorization: Bearer <accessToken>` on protected requests. Access tokens e
 The cookie is HttpOnly, Secure and SameSite=Strict. Use HTTPS on the same site for browser flows, such as Swagger at the API's HTTPS URL followed by `/swagger`, or a local frontend at `https://localhost:5173` using `credentials: 'include'` for requests that use the cookie. Development CORS allows the explicit localhost React origins in `appsettings.Development.json`. Configure deployment origins with `Cors__AllowedOrigins__0` and additional numbered entries as needed. The custom CSRF header forces cross-origin browsers to pass a CORS preflight before sending a cookie-based request.
 
 The `EmployeeAccess`, `ManagerAccess` and `AdminAccess` policies allow Employee and above, Manager and above, and Admin only, respectively.
+
+## Administration and resource catalog
+
+Use the bearer token from an Admin account for writes and for user, team, and policy routes. For local testing, the development demo seed can create an Admin account. Authenticated Employee, Manager, and Admin accounts can read the booking catalog. Inactive resources are visible only to Admin accounts.
+
+| Route under `/api/v1` | Methods | Purpose |
+| --- | --- | --- |
+| `/offices`, `/offices/{officeId}` | GET, POST on collection. GET, PUT, DELETE on item. | Manage office names and locations. Offices must be empty before deletion. |
+| `/floors`, `/floors/{floorId}` | GET, POST on collection. GET, PUT, DELETE on item. | Manage floor numbers and office assignments. Floors with resources cannot be deleted. |
+| `/resources`, `/resources/{resourceId}` | GET, POST on collection. GET, PUT on item. | Manage rooms and desks. Send the complete `amenityIds` list on a write. An empty list removes all assignments. |
+| `/resources/{resourceId}/status` | PATCH | Set `isActive` to activate or deactivate a resource. Its existing bookings remain intact. |
+| `/amenities`, `/amenities/{amenityId}` | GET, POST on collection. GET, PUT on item. | Manage amenities available to assign to resources. |
+| `/users` | GET | List user details, roles and team assignments. |
+| `/users/{userId}/role` | PUT | Set one role using `role` with Employee, Manager, or Admin. Changes revoke existing login sessions. |
+| `/users/{userId}/team` | PUT | Set `teamId` to an existing team ID or explicitly send `null` to clear the assignment. |
+| `/teams` | GET | List existing teams for user assignment. |
+| `/booking-policy` | GET, PUT | Manage room and desk duration limits, advance days, active bookings per user, and the room capacity threshold. Manager approval applies to capacities above the threshold. |
+
+List responses include `items`, `page`, `pageSize`, and `totalCount`. Page numbers start at 1. The default page size is 20, with a maximum of 100. Lists support `search`. Floor lists also support `officeId`, user lists support `role` and `teamId`, and resource lists support `officeId`, `floorId`, `type`, `minimumCapacity`, `amenityId`, and `isActive`. Filters can be combined. See Development Swagger for request and response schemas.
+
+## Availability and bookings
+
+These endpoints require a bearer access token. All times use UTC.
+
+| Method and route | Purpose |
+| --- | --- |
+| `GET /api/v1/availability` | List matching active resources and free or busy intervals. |
+| `POST /api/v1/bookings` | Create a booking for the signed-in user. |
+| `GET /api/v1/bookings` | List the user's ongoing and upcoming Pending or Approved bookings. |
+| `GET /api/v1/bookings/{bookingId}` | Read one of the user's bookings. |
+| `PUT /api/v1/bookings/{bookingId}` | Change the resource or interval of a booking that has not started. |
+| `POST /api/v1/bookings/{bookingId}/cancel` | Cancel a booking that has not started. |
+| `GET /api/v1/bookings/history` | List the user's terminal or elapsed bookings. |
+
+Availability takes `dateUtc` (YYYY-MM-DD), `startTimeUtc`, and `endTimeUtc` (HH:mm[:ss]) for one UTC day. Optional filters are `officeId`, `type` (Room or Desk), `minimumCapacity`, and repeated `amenityIds` parameters. A resource must have every requested amenity. Each result includes resource details and contiguous availability slots, without reservation or user identifiers. A search result is a snapshot. Booking requests check availability again before committing.
+
+Create and update take `resourceId`, `startTimeUtc`, and `endTimeUtc`. Send ISO 8601 UTC timestamps with a `Z` suffix. The policy limits the booking duration, how far in advance it starts, and how many Pending or Approved bookings the user can still attend. Rooms above the capacity threshold begin Pending. Other bookings begin Approved. Updates recalculate the status and exclude the booking itself from conflict and active-count checks. Consecutive bookings can share an end/start boundary. Overlaps and active-limit conflicts return HTTP 409.
+
+Both booking lists take `page`, `pageSize`, and optional `status`. Reading the owner's list, history, or an elapsed Approved booking's detail completes the applicable Approved booking and records the change once. Elapsed Pending bookings appear in history with their Pending status. Cancellation changes the status to Cancelled and releases the slot. Booking changes and their audit entries are committed together.
+
+## Manager decisions, recurrence, notifications, and reports
+
+| Method and route | Access and behavior |
+| --- | --- |
+| `PUT /api/v1/teams/{teamId}/manager` | Admin assigns a Manager who belongs to the team, or sends `managerId: null` to clear the assignment. |
+| `GET /api/v1/manager/bookings` | Assigned managers list bookings for current members of the teams they manage. Supports `page`, `pageSize`, and `status`. |
+| `POST /api/v1/manager/bookings/{bookingId}/decision` | Assigned manager decides a future Pending team booking. Send `decision` as 1 (Approve) or 2 (Reject), and optionally `reason`. Managers cannot decide their own bookings. |
+| `POST /api/v1/bookings/recurring` | Create a weekly UTC series. Send the normal booking fields plus `occurrenceCount` from 1 to 4, subject to the configured limit. |
+| `GET /api/v1/notifications` | List the caller's notifications, with pagination and an optional `isRead` filter. |
+| `PATCH /api/v1/notifications/{notificationId}/read` | Mark the caller's notification as read. |
+| `GET /api/v1/bookings/{bookingId}/audit` | List audit records for an owned booking. |
+| `GET /api/v1/admin/bookings/{bookingId}/audit` | Admin lists audit records for any booking. |
+| `GET /api/v1/admin/reports/utilization` | Admin lists utilization by office and resource type. |
+| `GET /api/v1/admin/reports/most-booked-resources` | Admin ranks resources by confirmed booking count. |
+
+Weekly occurrences are seven days apart. Each occurrence is validated and committed separately. The response includes a start and end time plus either a booking or an error for every requested occurrence. A mixed result returns HTTP 200 and the recurrence ID identifies the successfully created bookings. If every occurrence fails, the recurrence ID is null.
+
+Booking creation, updates, cancellation, completion, and manager decisions save the actor, UTC timestamp, and previous and new values atomically with the booking. The same transaction adds an in-app notification for the owner and, for bookings awaiting approval, a notification for the assigned manager where applicable.
+
+Audit and report lists support `page` and `pageSize`. Reports also take `startDateUtc` and `endDateUtc` (YYYY-MM-DD), with an inclusive start and exclusive end. Optional filters are `officeId`, `type`, and `search`. Both reports count Approved and Completed bookings. Utilization clips booking time to the range and divides it by calendar minutes for resources that are currently active. The ranking includes currently inactive resources so their confirmed bookings can still be counted. Both reports use the resource's current office and type.
