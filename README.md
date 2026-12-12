@@ -29,11 +29,13 @@ Use Windows with a serviced .NET 10 SDK (10.0.405 or later in the 10.0.4xx line)
 
 **Backend**
 
+Configure the JWT signing key under Authentication and apply the database migrations before using the auth endpoints.
+
 ```powershell
-dotnet run --project backend/src/WBP.API --launch-profile http
+dotnet run --project backend/src/WBP.API --launch-profile https
 ```
 
-The health check is at [localhost:5297/health](http://localhost:5297/health).
+The health check is at [localhost:7093/health](https://localhost:7093/health).
 
 **Frontend**
 
@@ -99,3 +101,39 @@ The command applies pending migrations, creates missing demo accounts and role a
 | API | Application, Infrastructure | Hosts HTTP endpoints and composes the application and its implementations. |
 | UnitTests | Application, Domain | Tests the core layers in isolation. |
 | IntegrationTests | API | Exercises the HTTP host through `WebApplicationFactory`. |
+
+## Authentication
+
+Set a high-entropy JWT signing key before starting the API. The API validates its JWT configuration at startup. From the repository root, generate a development key and store it in API user secrets without printing it.
+
+```powershell
+$wbpSigningBytes = New-Object byte[] 32
+$wbpRandom = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try {
+    $wbpRandom.GetBytes($wbpSigningBytes)
+    dotnet user-secrets set "Jwt:SigningKey" ([Convert]::ToBase64String($wbpSigningBytes)) --project backend/src/WBP.API
+} finally {
+    $wbpRandom.Dispose()
+    Remove-Variable wbpSigningBytes, wbpRandom
+}
+dotnet dev-certs https --trust
+dotnet run --project backend/src/WBP.API --launch-profile https
+```
+
+Apply the database migrations before using the auth endpoints. For deployed environments, provide `Jwt__SigningKey` through protected configuration. The default issuer and audience are `WBP.API` and `WBP.Client`. Override them with `Jwt__Issuer` and `Jwt__Audience` when needed. Use a different signing key in each environment.
+
+All endpoints are POSTs under `/api/v1/auth`.
+
+| Endpoint | Request | Success |
+| --- | --- | --- |
+| `register` | JSON with `fullName`, `email`, and `password` | 201. The server assigns Employee. |
+| `login` | JSON with `email` and `password`, plus `X-WBP-CSRF: 1` | 200 with an access token and a refresh cookie. |
+| `refresh` | Refresh cookie and `X-WBP-CSRF: 1` | 200 with a new access token and refresh cookie. |
+| `logout` | Refresh cookie and `X-WBP-CSRF: 1` | 204. The refresh session is revoked and the cookie is cleared. |
+| `change-password` | Bearer access token and JSON with `currentPassword` and `newPassword` | 204. All refresh sessions and previously issued access tokens are invalidated. |
+
+Use `Authorization: Bearer <accessToken>` on protected requests. Access tokens expire in 15 minutes. Logout revokes refresh and the existing access token can run until expiry. Refresh cookies expire after 7 days and each successful refresh rotates the cookie. Serialise refresh requests in a browser session. Reuse of an unexpired rotated token revokes all refresh sessions for the account.
+
+The cookie is HttpOnly, Secure and SameSite=Strict. Use HTTPS on the same site for browser flows, such as Swagger at the API's HTTPS URL followed by `/swagger`, or a local frontend at `https://localhost:5173` using `credentials: 'include'` for requests that use the cookie. Development CORS allows the explicit localhost React origins in `appsettings.Development.json`. Configure deployment origins with `Cors__AllowedOrigins__0` and additional numbered entries as needed. The custom CSRF header forces cross-origin browsers to pass a CORS preflight before sending a cookie-based request.
+
+The `EmployeeAccess`, `ManagerAccess` and `AdminAccess` policies allow Employee and above, Manager and above, and Admin only, respectively.
