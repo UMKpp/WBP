@@ -1,4 +1,6 @@
 using WBP.API.Authentication;
+using WBP.Application.Administration;
+using WBP.Infrastructure.Administration;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using WBP.Infrastructure.Identity;
@@ -10,6 +12,8 @@ var builder = WebApplication.CreateBuilder(args.Where(argument => argument != "-
 builder.Services.AddPersistence(builder.Configuration, builder.Environment.ContentRootPath);
 builder.Services.AddWbpAuthentication(builder.Configuration);
 builder.Services.AddWbpSwagger();
+builder.Services.AddScoped<ICatalogService, CatalogService>();
+builder.Services.AddScoped<IAdministrationService, AdministrationService>();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();

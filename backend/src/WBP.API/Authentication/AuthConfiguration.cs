@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Swashbuckle.AspNetCore.SwaggerGen;
+using WBP.Application.Administration;
 using WBP.Infrastructure.Identity;
 using WBP.Infrastructure.Persistence;
 
@@ -15,9 +16,9 @@ namespace WBP.API.Authentication;
 
 internal static class AuthConfiguration
 {
-    internal const string Employee = "Employee";
-    internal const string Manager = "Manager";
-    internal const string Admin = "Admin";
+    internal const string Employee = WbpRoles.Employee;
+    internal const string Manager = WbpRoles.Manager;
+    internal const string Admin = WbpRoles.Admin;
     internal const string EmployeeAccess = "EmployeeAccess";
     internal const string ManagerAccess = "ManagerAccess";
     internal const string AdminAccess = "AdminAccess";
@@ -100,7 +101,7 @@ internal static class AuthConfiguration
 
         services.AddCors(options => options.AddDefaultPolicy(policy =>
             policy.WithOrigins(allowedOrigins).AllowCredentials()
-                .WithMethods("POST").WithHeaders("Content-Type", "Authorization", RequireCsrfHeaderAttribute.HeaderName)));
+                .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE").WithHeaders("Content-Type", "Authorization", RequireCsrfHeaderAttribute.HeaderName)));
     }
 
     internal static void AddWbpSwagger(this IServiceCollection services)
@@ -135,7 +136,7 @@ public sealed class AuthOperationFilter : IOperationFilter
             });
         }
 
-        if (context.MethodInfo.IsDefined(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), inherit: true))
+        if (context.ApiDescription.ActionDescriptor.EndpointMetadata.OfType<Microsoft.AspNetCore.Authorization.IAuthorizeData>().Any())
         {
             operation.Security ??= [];
             operation.Security.Add(new OpenApiSecurityRequirement

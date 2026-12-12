@@ -38,7 +38,7 @@ public interface IAdministrationService
 {
     Task<PageResult<UserDetails>> ListUsersAsync(UserQuery query, CancellationToken cancellationToken);
     Task<PageResult<TeamDetails>> ListTeamsAsync(PageQuery query, CancellationToken cancellationToken);
-    Task SetUserRoleAsync(Guid userId, SetUserRoleRequest request, Guid actingAdminId, string actingAdminStampHash,
+    Task SetUserRoleAsync(Guid userId, SetUserRoleRequest request, Guid actingAdminId,
         CancellationToken cancellationToken);
     Task SetUserTeamAsync(Guid userId, SetUserTeamRequest request, CancellationToken cancellationToken);
     Task<BookingPolicyDetails> GetPolicyAsync(CancellationToken cancellationToken);
