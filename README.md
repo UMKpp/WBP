@@ -1,6 +1,6 @@
 # Workspace Booking Platform
 
-Phase 1 scaffolds an ASP.NET Core API and a React frontend. The API exposes a health check and the frontend renders a home page. The scaffold includes SQLite, Identity, and JWT bearer dependencies for later phases. Starting the API currently requires no connection string, credentials, or database setup.
+The ASP.NET Core API exposes a health check and the React frontend renders a home page. The backend database foundation uses EF Core, SQLite, and ASP.NET Core Identity.
 
 ## Repository layout
 
@@ -25,7 +25,7 @@ postman/
 
 ## Run locally
 
-Use Windows with .NET SDK 10.0.402, Node.js 22.17.0, and npm 11.8.0. Open the repository in VS Code and run these commands from the repository root in separate terminals.
+Use Windows with a serviced .NET 10 SDK (10.0.405 or later in the 10.0.4xx line), patched .NET and ASP.NET Core 10 runtimes (10.0.16 or later), Node.js 22.17.0, and npm 11.8.0. Open the repository in VS Code and run these commands from the repository root in separate terminals.
 
 **Backend**
 
@@ -59,7 +59,35 @@ npm.cmd --prefix e2e test
 
 Playwright starts its own frontend instance on port 4173.
 
-The pinned EF Core CLI is available for later phases. From the repository root, run `dotnet tool restore --tool-manifest backend/.config/dotnet-tools.json` when needed. Run EF commands from `backend/` so the CLI can find that manifest.
+## Database setup
+
+From the repository root, restore the pinned EF Core CLI, then apply the migration from the backend directory.
+
+```powershell
+dotnet tool restore --tool-manifest backend/.config/dotnet-tools.json
+Push-Location backend
+dotnet ef database update --project src/WBP.Infrastructure --startup-project src/WBP.API
+Pop-Location
+```
+
+The default SQLite file is `backend/src/WBP.API/wbp.db`. Set `ConnectionStrings__DefaultConnection` to use a different file. The initial migration installs the schema, reservation triggers, and seed catalog and policy. If a future migration rebuilds the Bookings table, recreate both triggers in that migration.
+
+To create the four demo Identity accounts, set the following keys in API user secrets or supply the corresponding environment variables. Use a distinct strong password per account.
+
+| User secrets key | Environment variable | Username |
+| --- | --- | --- |
+| `DemoUsers:Admin:Password` | `DemoUsers__Admin__Password` | `admin@wbp.example` |
+| `DemoUsers:Manager:Password` | `DemoUsers__Manager__Password` | `manager@wbp.example` |
+| `DemoUsers:Employee1:Password` | `DemoUsers__Employee1__Password` | `employee1@wbp.example` |
+| `DemoUsers:Employee2:Password` | `DemoUsers__Employee2__Password` | `employee2@wbp.example` |
+
+Run the seed command from the repository root. The HTTP launch profile sets the Development environment.
+
+```powershell
+dotnet run --project backend/src/WBP.API --launch-profile http -- --seed-demo
+```
+
+The command applies pending migrations, creates missing demo accounts and role assignments in one transaction, and exits. Existing account passwords and policy settings are preserved on reruns.
 
 ## Project references
 
