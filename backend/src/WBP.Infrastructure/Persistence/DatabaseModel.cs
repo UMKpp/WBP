@@ -25,6 +25,7 @@ internal static class DatabaseModel
         builder.Entity<Resource>().ToTable(table =>
             table.HasCheckConstraint("CK_Resources_TypeAndCapacity", "\"Type\" IN (1, 2) AND \"Capacity\" > 0"));
         builder.Entity<Amenity>().HasIndex(amenity => amenity.Name).IsUnique();
+        builder.Entity<ResourceAmenity>().HasKey(link => new { link.ResourceId, link.AmenityId });
         builder.Entity<ResourceAmenity>().HasOne(link => link.Resource).WithMany(resource => resource.ResourceAmenities)
             .HasForeignKey(link => link.ResourceId).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<ResourceAmenity>().HasOne(link => link.Amenity).WithMany(amenity => amenity.ResourceAmenities)
