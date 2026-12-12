@@ -22,9 +22,17 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Policy> Policies => Set<Policy>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+    }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        DatabaseModel.Configure(builder);
+        DatabaseSeed.Configure(builder);
 
         builder.Entity<ResourceAmenity>()
             .HasKey(resourceAmenity => new { resourceAmenity.ResourceId, resourceAmenity.AmenityId });
