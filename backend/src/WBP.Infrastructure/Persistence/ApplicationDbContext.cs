@@ -33,8 +33,5 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         base.OnModelCreating(builder);
         DatabaseModel.Configure(builder);
         DatabaseSeed.Configure(builder);
-
-        builder.Entity<ResourceAmenity>()
-            .HasKey(resourceAmenity => new { resourceAmenity.ResourceId, resourceAmenity.AmenityId });
     }
 }
