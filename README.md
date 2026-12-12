@@ -197,3 +197,47 @@ Weekly occurrences are seven days apart. Each occurrence is validated and commit
 Booking creation, updates, cancellation, completion, and manager decisions save the actor, UTC timestamp, and previous and new values atomically with the booking. The same transaction adds an in-app notification for the owner and, for bookings awaiting approval, a notification for the assigned manager where applicable.
 
 Audit and report lists support `page` and `pageSize`. Reports also take `startDateUtc` and `endDateUtc` (YYYY-MM-DD), with an inclusive start and exclusive end. Optional filters are `officeId`, `type`, and `search`. Both reports count Approved and Completed bookings. Utilization clips booking time to the range and divides it by calendar minutes for resources that are currently active. The ranking includes currently inactive resources so their confirmed bookings can still be counted. Both reports use the resource's current office and type.
+
+## Frontend authentication and responsive checks
+
+Run the API using its HTTPS launch profile after setting the JWT key and applying the migrations. In a second terminal at the repository root, export the trusted development certificate for Vite and copy the frontend environment example if no local configuration exists.
+
+```powershell
+New-Item -ItemType Directory -Force frontend/secrets | Out-Null
+dotnet dev-certs https --trust --export-path frontend/secrets/localhost.pem --format PEM --no-password
+if (!(Test-Path frontend/.env.local)) { Copy-Item frontend/.env.example frontend/.env.local }
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run dev
+```
+
+Open [https://localhost:5173](https://localhost:5173). The default `VITE_API_URL` is `https://localhost:7093`. Set it to the API origin if different. Vite reads `WBP_FRONTEND_TLS_CERT` and `WBP_FRONTEND_TLS_KEY` from the local configuration. Keep both origins on HTTPS with the same hostname so the existing SameSite refresh cookie works. Local environment files and exported private keys are ignored by Git.
+
+React Router protects the workspace routes and uses the same role hierarchy as the API. The browser holds the access token in memory and restores the session with the HttpOnly cookie after a reload. Login, refresh, logout and password changes send credentials and the required CSRF header. A single shared refresh promise prevents duplicate refreshes in a tab, and Web Locks serialize refresh-cookie requests across supported same-origin tabs. Protected requests can retry once after a 401. A 403 is treated as a permissions error.
+
+```powershell
+npm.cmd --prefix frontend run typecheck
+npm.cmd --prefix frontend run build
+npm.cmd --prefix frontend test
+npm.cmd --prefix e2e test
+npm.cmd --prefix e2e run test:live
+```
+
+The default Playwright suite checks the existing home route and the Phase 6.1 layout at widths of 375, 390, 768, 1024, and 1440 pixels using mocked authentication. The live suite expects both HTTPS servers to be running and your browser to trust the localhost certificate. It registers a test account in the running API database, so use a development or isolated SQLite database. Install Chromium with `npm.cmd --prefix e2e exec -- playwright install chromium` if needed.
+
+## Employee booking screens
+
+Sign in as an Employee or Manager. The workspace navigation opens availability search, booking lists and history, a daily calendar, and the notification inbox. The employee dashboard shows ongoing and upcoming bookings and counts returned by the API.
+
+Availability filters use one local date. The frontend converts the time window to UTC and uses multiple API requests when it spans more than one UTC date. Select a free interval to open the booking form. A recurring result shows the outcome of each weekly occurrence. The API checks availability and policy again when saving. Open a booking to see its status and audit history, edit it, or confirm cancellation while it remains eligible.
+
+The calendar shows a day at a time and includes bookings spanning midnight. It loads the current and history pages from the API, which currently offers no date-filtered booking list. Notifications show the backend messages and support an unread filter and marking individual messages as read.
+
+Phase 6.2 adds no setup beyond the [frontend HTTPS configuration](#frontend-authentication-and-responsive-checks). Apply the backend migrations and seed offices, rooms or desks, and amenities before searching. The live Playwright suite uses the Colombo demo catalog and registers a test user, so use a development database with the demo catalog or an isolated seeded SQLite database. Run `npm.cmd --prefix e2e test` for the five viewport widths and `npm.cmd --prefix e2e run test:live` for the HTTPS employee workflow.
+
+## Manager booking screens
+
+Open **Team workspace** for pending requests and upcoming approved bookings, **Team bookings** for the paginated team list, or **Booking approvals** to decide a request. Managers can continue using **My workspace** for their personal bookings. The backend authorizes decisions using the current team assignment and booking status.
+
+An administrator must assign the Manager account to the team and set it as that team's manager. The development demo seed assigns `manager@wbp.example` to manage Development, which includes `employee1@wbp.example`. The team list cannot distinguish a missing assignment from an assigned team with no bookings, so empty screens point users to the administrator when needed.
+
+The manager frontend uses the existing HTTPS setup. To include the manager workflow in `npm.cmd --prefix e2e run test:live`, supply the seeded account passwords as `WBP_TEST_MANAGER_PASSWORD` and `WBP_TEST_EMPLOYEE_PASSWORD` in the test terminal. Use an isolated or development database with the demo team and Lotus meeting room. If Node needs the development certificate to make API fixture requests, set `NODE_EXTRA_CA_CERTS` to the absolute path of `frontend/secrets/localhost.pem`. The browser must trust the localhost certificate.
