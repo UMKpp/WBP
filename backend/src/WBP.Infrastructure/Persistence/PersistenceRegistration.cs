@@ -19,6 +19,7 @@ public static class PersistenceRegistration
         }
 
         var sqlite = new SqliteConnectionStringBuilder(connectionString);
+        sqlite.ForeignKeys = true;
         if (sqlite.Mode != SqliteOpenMode.Memory && sqlite.DataSource != ":memory:")
         {
             sqlite.DataSource = Path.GetFullPath(sqlite.DataSource, contentRootPath);
