@@ -12,4 +12,5 @@ public class Policy
     public int MaximumDaysAheadToBook { get; set; }
     public int MaximumActiveBookings { get; set; }
     public int ApprovalCapacityThreshold { get; set; }
+    public int MaximumWeeklyRecurrenceOccurrences { get; set; }
 }
