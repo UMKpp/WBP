@@ -10,7 +10,7 @@ namespace WBP.Infrastructure.Administration;
 public sealed class AdministrationService(ApplicationDbContext database, UserManager<ApplicationUser> users,
     RoleManager<IdentityRole<Guid>> roles, RefreshSessions refreshSessions) : IAdministrationService
 {
-    public Task<PageResult<UserDetails>> ListUsersAsync(UserQuery query, CancellationToken cancellationToken)
+    public async Task<PageResult<UserDetails>> ListUsersAsync(UserQuery query, CancellationToken cancellationToken)
     {
         var matchingUsers = database.Users.AsNoTracking();
         if (query.TeamId is Guid teamId)
@@ -31,11 +31,19 @@ public sealed class AdministrationService(ApplicationDbContext database, UserMan
                 database.Roles.Any(role => role.Id == link.RoleId && role.Name == query.Role)));
         }
 
-        return DatabasePage.ReadAsync(matchingUsers.OrderBy(user => user.FullName).ThenBy(user => user.Id)
-            .Select(user => new UserDetails(user.Id, user.FullName, user.Email, user.TeamId,
-                database.Roles.Where(role => database.UserRoles.Any(link => link.UserId == user.Id && link.RoleId == role.Id))
-                    .OrderBy(role => role.Name).ThenBy(role => role.Id).Select(role => role.Name!).ToList())),
-            query, cancellationToken);
+        var userPage = await DatabasePage.ReadAsync(matchingUsers.OrderBy(user => user.FullName).ThenBy(user => user.Id)
+            .Select(user => new { user.Id, user.FullName, user.Email, user.TeamId }), query, cancellationToken);
+        var userIds = userPage.Items.Select(user => user.Id).ToArray();
+        var roleAssignments = await (from assignment in database.UserRoles
+            join role in database.Roles on assignment.RoleId equals role.Id
+            where userIds.Contains(assignment.UserId)
+            orderby role.Name
+            select new { assignment.UserId, RoleName = role.Name! }).ToListAsync(cancellationToken);
+        var rolesByUser = roleAssignments.ToLookup(assignment => assignment.UserId, assignment => assignment.RoleName);
+        var details = userPage.Items.Select(user => new UserDetails(user.Id, user.FullName, user.Email, user.TeamId,
+            rolesByUser[user.Id].ToList())).ToList();
+
+        return new PageResult<UserDetails>(details, userPage.Page, userPage.PageSize, userPage.TotalCount);
     }
 
     public Task<PageResult<TeamDetails>> ListTeamsAsync(PageQuery query, CancellationToken cancellationToken)
@@ -48,7 +56,28 @@ public sealed class AdministrationService(ApplicationDbContext database, UserMan
         }
 
         return DatabasePage.ReadAsync(teams.OrderBy(team => team.Name).ThenBy(team => team.Id)
-            .Select(team => new TeamDetails(team.Id, team.Name)), query, cancellationToken);
+            .Select(team => new TeamDetails(team.Id, team.Name) { ManagerId = team.ManagerId }), query, cancellationToken);
+    }
+
+    public async Task SetTeamManagerAsync(Guid teamId, SetTeamManagerRequest request, CancellationToken cancellationToken)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        var team = await database.Teams.FindAsync([teamId], cancellationToken)
+            ?? throw new AdministrationException(AdministrationError.NotFound, "Team not found.");
+
+        if (request.ManagerId is Guid managerId)
+        {
+            var manager = await users.FindByIdAsync(managerId.ToString());
+            if (manager is null || manager.TeamId != teamId || !await users.IsInRoleAsync(manager, WbpRoles.Manager))
+            {
+                throw new AdministrationException(AdministrationError.InvalidRequest,
+                    "Select a user with the Manager role who belongs to this team.");
+            }
+        }
+
+        team.ManagerId = request.ManagerId;
+        await database.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task SetUserRoleAsync(Guid userId, SetUserRoleRequest request, Guid actingAdminId,
@@ -69,8 +98,11 @@ public sealed class AdministrationService(ApplicationDbContext database, UserMan
             return;
         }
 
-        if (request.Role != WbpRoles.Admin && currentRoles.Contains(WbpRoles.Admin) &&
-            (await users.GetUsersInRoleAsync(WbpRoles.Admin)).Count == 1)
+        var normalizedAdminRole = roles.NormalizeKey(WbpRoles.Admin);
+        var administratorCount = await database.UserRoles.CountAsync(assignment =>
+            database.Roles.Any(role => role.Id == assignment.RoleId && role.NormalizedName == normalizedAdminRole),
+            cancellationToken);
+        if (WbpRoles.WouldRemoveLastAdministrator(currentRoles, request.Role, administratorCount))
         {
             throw new AdministrationException(AdministrationError.Conflict, "The last administrator cannot be removed.");
         }
