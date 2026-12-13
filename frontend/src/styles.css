@@ -1,0 +1,83 @@
+:root {
+  --wbp-accent: #36549c;
+  --wbp-accent-dark: #2b447f;
+  --wbp-border: #e0e6ee;
+  --wbp-surface: #f5f7fb;
+  --bs-body-color: #1d2939;
+  --bs-body-bg: var(--wbp-surface);
+  --bs-link-color: var(--wbp-accent);
+  --bs-link-color-rgb: 54, 84, 156;
+  --bs-link-hover-color: var(--wbp-accent-dark);
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--wbp-accent);
+  --bs-btn-border-color: var(--wbp-accent);
+  --bs-btn-hover-bg: var(--wbp-accent-dark);
+  --bs-btn-hover-border-color: var(--wbp-accent-dark);
+  --bs-btn-active-bg: var(--wbp-accent-dark);
+  --bs-btn-active-border-color: var(--wbp-accent-dark);
+  --bs-btn-disabled-bg: var(--wbp-accent);
+  --bs-btn-disabled-border-color: var(--wbp-accent);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--wbp-accent);
+  --bs-btn-border-color: var(--wbp-accent);
+  --bs-btn-hover-bg: var(--wbp-accent);
+  --bs-btn-hover-border-color: var(--wbp-accent);
+}
+
+.wbp-header { border-color: var(--wbp-border) !important; }
+.wbp-brand { color: var(--bs-body-color); font-weight: 650; }
+.wbp-mark {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.9rem;
+  block-size: 1.9rem;
+  flex: none;
+  border-radius: .45rem;
+  background: var(--wbp-accent);
+  color: #fff;
+}
+
+.wbp-panel {
+  background: #fff;
+  border: 1px solid var(--wbp-border);
+  border-radius: .75rem;
+}
+
+.wbp-home-summary, .wbp-role { background: #edf2fa; }
+.wbp-role { color: var(--wbp-accent-dark); padding: .3rem .65rem; border-radius: .4rem; font-size: .85rem; }
+.wbp-auth-panel { max-width: 32rem; }
+.wbp-auth-panel .form-control { background: #fff; min-height: 44px; }
+.wbp-auth-panel form .btn { min-height: 44px; }
+.wbp-sidebar { border-bottom: 1px solid var(--wbp-border); }
+.wbp-sidebar .nav-link { color: #364459; }
+.wbp-sidebar .nav-link:hover, .wbp-sidebar .nav-link.active {
+  color: var(--wbp-accent-dark);
+  background: #edf2fa;
+}
+
+.wbp-sidebar .wbp-account-link { margin-top: .5rem; }
+.wbp-content { min-width: 0; }
+.wbp-content > * { max-width: 72rem; }
+
+@media (min-width: 992px) {
+  .wbp-workspace {
+    display: grid;
+    grid-template-columns: minmax(13rem, 17%) minmax(0, 1fr);
+    min-height: calc(100vh - 4rem);
+  }
+
+  .wbp-sidebar {
+    border-bottom: 0;
+    border-right: 1px solid var(--wbp-border);
+  }
+}
+
+.wbp-input-width { max-width: 15rem; }
+.wbp-workspace input[type="date"], .wbp-workspace input[type="time"], .wbp-workspace input[type="datetime-local"] {
+  max-width: 100%;
+  min-width: 0;
+}
