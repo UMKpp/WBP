@@ -241,3 +241,13 @@ Open **Team workspace** for pending requests and upcoming approved bookings, **T
 An administrator must assign the Manager account to the team and set it as that team's manager. The development demo seed assigns `manager@wbp.example` to manage Development, which includes `employee1@wbp.example`. The team list cannot distinguish a missing assignment from an assigned team with no bookings, so empty screens point users to the administrator when needed.
 
 The manager frontend uses the existing HTTPS setup. To include the manager workflow in `npm.cmd --prefix e2e run test:live`, supply the seeded account passwords as `WBP_TEST_MANAGER_PASSWORD` and `WBP_TEST_EMPLOYEE_PASSWORD` in the test terminal. Use an isolated or development database with the demo team and Lotus meeting room. If Node needs the development certificate to make API fixture requests, set `NODE_EXTRA_CA_CERTS` to the absolute path of `frontend/secrets/localhost.pem`. The browser must trust the localhost certificate.
+
+## Administration screens
+
+Sign in with an Admin account and open **Administration**. The dashboard shows counts returned by the API. Offices, floors, resources, amenities, users and teams, booking policy, and utilization reports are available from the dashboard and sidebar.
+
+Offices with floors and floors with resources cannot be deleted. Resource deactivation keeps booking history. Role changes require confirmation and end the affected user's existing sessions. Assign someone to the team with the Manager role before selecting them as that team's manager. The API prevents removal of the last administrator.
+
+Utilization divides confirmed booked minutes by the calendar minutes of currently active resources. The backend clips Approved and Completed reservations to the selected UTC dates. The frontend adds booked and available minutes separately for each office or type before dividing them. The end date is excluded. The most-booked list also includes inactive resources. Both reports use the current office and resource type.
+
+Use the existing HTTPS configuration. For the live Admin resource test, run the API against an isolated database with the demo catalog and Admin account, and set `WBP_TEST_ADMIN_PASSWORD` in the test terminal. Set `NODE_EXTRA_CA_CERTS` to the absolute localhost PEM path if it is needed by the Playwright API fixture. The test creates a resource, edits it, and deactivates it. Use an isolated database so test resources stay out of real data.
