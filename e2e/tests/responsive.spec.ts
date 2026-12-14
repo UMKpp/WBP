@@ -9,9 +9,13 @@ for (const width of [375, 390, 768, 1024, 1440]) {
       window.fetch = (input, options) => {
         const url = new URL(String(input), location.origin)
         if (!url.pathname.startsWith('/api/v1/auth/')) return realFetch(input, options)
+        if (url.pathname.endsWith('/logout')) {
+          signedIn = false
+          return Promise.resolve(new Response(null, { status: 204 }))
+        }
         if (url.pathname.endsWith('/login')) signedIn = true
         if (!signedIn) return Promise.resolve(Response.json({ title: 'No active session' }, { status: 401 }))
-        const payload = btoa(JSON.stringify({ sub: 'layout-user', role: 'Admin', exp: Date.now() / 1000 + 900 }))
+        const payload = btoa(JSON.stringify({ sub: 'layout-user', name: 'Layout User', role: 'Admin', exp: Date.now() / 1000 + 900 }))
         return Promise.resolve(Response.json({ accessToken: `header.${payload}.test`, expiresInSeconds: 900 }))
       }
     })
@@ -24,6 +28,7 @@ for (const width of [375, 390, 768, 1024, 1440]) {
     await expectPage('Workspace Booking Platform')
     await page.getByRole('link', { name: 'Create new account' }).click()
     await expectPage('Create an account')
+    await expect(page.getByRole('link', { name: 'WBP home' })).toHaveAttribute('href', '/')
     await page.getByRole('link', { name: 'Sign in', exact: true }).last().click()
     await expectPage('Sign in')
     await page.getByLabel('Email address').fill('layout@wbp.example')
@@ -44,9 +49,12 @@ for (const width of [375, 390, 768, 1024, 1440]) {
 
     await selectNavigation('Team workspace')
     await expectPage('Manager dashboard')
-    await selectNavigation('My workspace')
+    await selectNavigation('Employee dashboard')
     await expectPage('Employee dashboard')
-    await selectNavigation('Change password')
+    await expect(page.getByText(/Local time/)).toHaveCount(0)
+    await page.getByRole('link', { name: 'WBP dashboard' }).click()
+    await expectPage('Admin dashboard')
+    await page.getByRole('link', { name: 'Hello Layout' }).click()
     await expectPage('Change password')
     await expect(page.getByRole('button', { name: 'Save password' })).toBeVisible()
     await page.evaluate(() => {
@@ -54,6 +62,9 @@ for (const width of [375, 390, 768, 1024, 1440]) {
       dispatchEvent(new PopStateEvent('popstate'))
     })
     await expectPage('Access denied')
+    if (width < 992) await page.getByRole('button', { name: 'Open navigation' }).click()
+    await navigation.getByRole('button', { name: 'Log out' }).click()
+    await expectPage('Sign in')
     await page.goto('/page-that-does-not-exist')
     await expectPage('Page not found')
   })
