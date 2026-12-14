@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from '../components/WorkspaceIcon'
 ﻿import { useState } from 'react'
 import { AdminUserForm, TeamForm } from '../components/AdminCreationForms'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -56,7 +57,7 @@ export function AdminUsersPage() {
     <section className="mb-4" aria-label="User administration">
       <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
         <h2 className="h5 mb-0">Users</h2>
-        <button className="btn btn-primary" type="button" onClick={() => openCreation('user')}>Add user</button>
+        <button className="btn btn-primary" type="button" onClick={() => openCreation('user')}><WorkspaceIcon name="addUser" /> Add user</button>
       </div>
       {creating === 'user' && <AdminUserForm close={() => setCreating(undefined)} onSaved={() => updated('User added.')} />}
       <div className="d-flex flex-wrap gap-2">
@@ -82,7 +83,7 @@ export function AdminUsersPage() {
             <td>{person.roles.join(', ') || 'No role'}</td>
             <td>{person.teamId ? teamOptions.data?.find(option => option.id === person.teamId)?.name ?? 'Team unavailable' : 'None'}</td>
             <td><button className="btn btn-sm btn-outline-primary" aria-label={`Manage ${person.fullName}`}
-              onClick={() => { setUser(person); setTeam(undefined); setCreating(undefined); setNotice('') }}>Manage</button></td>
+              onClick={() => { setUser(person); setTeam(undefined); setCreating(undefined); setNotice('') }}><WorkspaceIcon name="settings" /> Manage</button></td>
           </tr>)}
         </AdminTable> : <EmptyState title="No matching users" />}
         <Pagination result={people.data} changePage={setPage} label="User pages" />
@@ -92,7 +93,7 @@ export function AdminUsersPage() {
     <section aria-label="Team administration">
       <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
         <h2 className="h5 mb-0">Teams</h2>
-        <button className="btn btn-primary" type="button" onClick={() => openCreation('team')}>Add team</button>
+        <button className="btn btn-primary" type="button" onClick={() => openCreation('team')}><WorkspaceIcon name="add" /> Add team</button>
       </div>
       {creating === 'team' && <TeamForm close={() => setCreating(undefined)} onSaved={() => updated('Team added.')} />}
       <AdminSearch label="Search teams" value={teamSearch} onChange={value => { setTeamSearch(value); setTeamPage(1) }} />
@@ -103,7 +104,7 @@ export function AdminUsersPage() {
           {teams.data.items.map(option => <tr key={option.id}><th scope="row">{option.name}</th>
             <td>{option.managerId ? 'Assigned' : 'Unassigned'}</td>
             <td><button className="btn btn-sm btn-outline-primary" onClick={() => { setTeam(option); setUser(undefined); setCreating(undefined); setNotice('') }}>
-              Manage manager<span className="visually-hidden"> for {option.name}</span>
+              <WorkspaceIcon name="users" /> Manage manager<span className="visually-hidden"> for {option.name}</span>
             </button></td>
           </tr>)}
         </AdminTable> : <EmptyState title="No matching teams" />}
