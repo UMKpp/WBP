@@ -1,3 +1,5 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.AspNetCore.DataProtection;
 using WBP.API.Authentication;
 using WBP.Application.Administration;
 using WBP.Application.Bookings;
@@ -12,11 +14,29 @@ using Microsoft.EntityFrameworkCore;
 using WBP.Infrastructure.Identity;
 using WBP.Infrastructure.Persistence;
 
-var isDemoSeedRequested = args.Contains("--seed-demo", StringComparer.Ordinal);
-var builder = WebApplication.CreateBuilder(args.Where(argument => argument != "--seed-demo").ToArray());
+const string seedDemo = "--seed-demo";
+const string checkDemoAccounts = "--check-demo-accounts";
+const string resetDemoPasswords = "--reset-demo-passwords";
+string[] demoCommands = [seedDemo, checkDemoAccounts, resetDemoPasswords];
+var requestedDemoCommands = args.Where(argument => demoCommands.Contains(argument)).ToArray();
+if (requestedDemoCommands.Length > 1)
+{
+    throw new InvalidOperationException("Run only one demo account command at a time.");
+}
+var demoCommand = requestedDemoCommands.SingleOrDefault();
+var builder = WebApplication.CreateBuilder(args.Where(argument => !demoCommands.Contains(argument)).ToArray());
+if (demoCommand is not null && !builder.Environment.IsDevelopment())
+{
+    throw new InvalidOperationException("Demo account commands are only available in Development.");
+}
 
 builder.Services.AddPersistence(builder.Configuration, builder.Environment.ContentRootPath);
 builder.Services.AddWbpAuthentication(builder.Configuration);
+if (demoCommand == resetDemoPasswords)
+{
+    builder.Services.AddIdentityCore<ApplicationUser>().AddDefaultTokenProviders();
+    builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
+}
 builder.Services.AddWbpSwagger();
 builder.Services.AddScoped<ICatalogService, CatalogService>();
 builder.Services.AddScoped<IAdministrationService, AdministrationService>();
@@ -32,21 +52,36 @@ builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
-if (isDemoSeedRequested)
+if (demoCommand is not null)
 {
-    if (!app.Environment.IsDevelopment())
-    {
-        throw new InvalidOperationException("Demo users can only be seeded in Development.");
-    }
-
     await using var scope = app.Services.CreateAsyncScope();
     var database = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await database.Database.MigrateAsync();
-    await DemoUserSeed.SeedAsync(
-        database,
-        scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(),
-        scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>(),
-        app.Configuration);
+    var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+    if (demoCommand != seedDemo)
+    {
+        var connection = database.Database.GetDbConnection();
+        var sqlite = new SqliteConnectionStringBuilder(connection.ConnectionString)
+        {
+            Mode = demoCommand == checkDemoAccounts ? SqliteOpenMode.ReadOnly : SqliteOpenMode.ReadWrite
+        };
+        connection.ConnectionString = sqlite.ToString();
+    }
+
+    if (demoCommand == checkDemoAccounts)
+    {
+        await DemoUserSeed.CheckAsync(database, users, app.Configuration);
+    }
+    else if (demoCommand == resetDemoPasswords)
+    {
+        await DemoUserSeed.ResetPasswordsAsync(database, users,
+            scope.ServiceProvider.GetRequiredService<RefreshSessions>(), app.Configuration);
+    }
+    else
+    {
+        await database.Database.MigrateAsync();
+        await DemoUserSeed.SeedAsync(database, users,
+            scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>(), app.Configuration);
+    }
     return;
 }
 
