@@ -77,7 +77,7 @@ export function BookingDetailsPage() {
   const ownId = auth.status === 'authenticated' ? auth.user.id : null
   return (
     <>
-      <PageHeading title="Booking details" localTimes><Link className="btn btn-outline-secondary" to="/bookings">My bookings</Link></PageHeading>
+      <PageHeading title="Booking details"><Link className="btn btn-outline-secondary" to="/bookings">My bookings</Link></PageHeading>
       {(cancelled || typeof notice === 'string') && <p className="alert alert-success" role="status">{cancelled ? 'Booking cancelled.' : String(notice)}</p>}
       <section className="wbp-panel p-3 p-md-4 mb-4">
         <div className="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
