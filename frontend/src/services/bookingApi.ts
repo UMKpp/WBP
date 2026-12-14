@@ -29,6 +29,16 @@ export function getBookings(filters: BookingListFilters = {}, signal?: AbortSign
   return authenticatedRequest<Page<Booking>>(`bookings${filters.history ? '/history' : ''}?${params}`, { signal })
 }
 
+export async function getUpcomingBookings(signal?: AbortSignal) {
+  const bookings: Booking[] = []
+  const now = Date.now()
+  for (let page = 1; ; page++) {
+    const result = await getBookings({ page, pageSize: 100 }, signal)
+    bookings.push(...result.items.filter(booking => Date.parse(booking.startTimeUtc) > now))
+    if (!result.items.length || page * result.pageSize >= result.totalCount) return bookings
+  }
+}
+
 export async function getCalendarBookings(signal?: AbortSignal) {
   const bookings = new Map<string, Booking>()
   for (const history of [false, true]) {
