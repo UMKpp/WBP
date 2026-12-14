@@ -17,7 +17,7 @@ const searchSchema = z.object({
   date: z.string().min(1, 'Choose a date.'),
   startTime: z.string().min(1, 'Choose a start time.'),
   endTime: z.string().min(1, 'Choose an end time.'),
-  type: z.enum(['', '1', '2']),
+  type: z.enum(['1', '2']),
   minimumCapacity: z.string().refine(value => !value ||
     (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 2147483647), 'Enter a positive whole number.'),
   amenityIds: z.array(z.string()),
@@ -50,7 +50,7 @@ export function AvailabilityPage() {
   })
   const { register, handleSubmit, setError, formState: { errors } } = useForm<z.infer<typeof searchSchema>>({
     defaultValues: {
-      officeId: '', type: '', minimumCapacity: '', amenityIds: [],
+      officeId: '', type: '1', minimumCapacity: '', amenityIds: [],
       date: nextLocalDate(localDateTimeInput(new Date()).slice(0, 10), 1), startTime: '09:00', endTime: '17:00',
     },
   })
@@ -91,7 +91,7 @@ export function AvailabilityPage() {
             <div className="col-12 col-md-6 col-xl-4">
               <label htmlFor="resource-type" className="form-label">Resource type</label>
               <select id="resource-type" className="form-select" {...register('type')}>
-                <option value="">Rooms and desks</option><option value="1">Room</option><option value="2">Desk</option>
+                <option value="1">Room</option><option value="2">Desk</option>
               </select>
             </div>
             <div className="col-12 col-md-6 col-xl-4">
