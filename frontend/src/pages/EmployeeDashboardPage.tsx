@@ -1,38 +1,42 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { BookingList, PageHeading } from '../components/BookingUi'
-import { EmptyState, ErrorState, LoadingState } from '../components/States'
+import { BookingList } from '../components/BookingUi'
+import { DashboardSummaryCard } from '../components/DashboardSummaryCard'
+import { ErrorState, LoadingState } from '../components/States'
 import { errorMessage } from '../services/apiClient'
-import { getBookings } from '../services/bookingApi'
+import { getUpcomingBookings } from '../services/bookingApi'
 
 export function EmployeeDashboardPage() {
   const upcoming = useQuery({
     queryKey: ['bookings', 'overview'],
-    queryFn: ({ signal }) => getBookings({ pageSize: 5 }, signal),
+    queryFn: ({ signal }) => getUpcomingBookings(signal),
   })
+  const bookings = upcoming.data
 
   return (
-    <>
-      <PageHeading title="Employee dashboard" />
-      <nav className="d-flex flex-wrap gap-2 mb-4" aria-label="Employee shortcuts">
-        <Link className="btn btn-primary" to="/availability">Find a workspace</Link>
-        <Link className="btn btn-outline-secondary" to="/bookings">My bookings</Link>
-        <Link className="btn btn-outline-secondary" to="/calendar">Booking calendar</Link>
-      </nav>
+    <div className="wbp-dashboard">
+      <header className="mb-4">
+        <h1 className="mb-0">Dashboard</h1>
+      </header>
       {upcoming.isPending && <LoadingState message="Loading your bookings..." />}
       {upcoming.isError && <ErrorState message={errorMessage(upcoming.error)} retry={() => { void upcoming.refetch() }} />}
-      {upcoming.data && (
+      {bookings && (
         <>
-          <p className="mb-3"><strong>{upcoming.data.totalCount}</strong> ongoing or upcoming bookings</p>
-          {upcoming.data.items.length ? (
-            <section className="wbp-panel p-3 p-md-4">
-              <h2 className="h5">Ongoing and upcoming</h2>
-              <BookingList bookings={upcoming.data.items} />
-              {upcoming.data.totalCount > upcoming.data.items.length && <Link to="/bookings">View all bookings</Link>}
-            </section>
-          ) : <EmptyState title="No upcoming bookings">Find an available room or desk to make a reservation.</EmptyState>}
+          <dl className="wbp-dashboard-grid mb-4">
+            <DashboardSummaryCard label="Upcoming bookings" icon="calendar" count={bookings.length} />
+            <DashboardSummaryCard label="Pending approvals" icon="clock" count={bookings.filter(booking => booking.status === 1).length} />
+          </dl>
+          <section className="wbp-panel p-3 p-md-4" aria-labelledby="upcoming-bookings-heading">
+            <h2 className="h5 fw-semibold" id="upcoming-bookings-heading">Upcoming bookings</h2>
+            {bookings.length ? (
+              <>
+                <BookingList bookings={bookings.slice(0, 5)} />
+                {bookings.length > 5 && <Link to="/bookings">View all bookings</Link>}
+              </>
+            ) : <p className="wbp-dashboard-muted mb-0">No upcoming bookings.</p>}
+          </section>
         </>
       )}
-    </>
+    </div>
   )
 }
