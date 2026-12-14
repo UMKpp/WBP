@@ -2,12 +2,11 @@ import type { ReactNode } from 'react'
 import type { FieldValues, Path, UseFormRegisterReturn, UseFormSetError } from 'react-hook-form'
 import type { ZodType } from 'zod'
 
-export function AuthForm({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+export function AuthForm({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="container py-4 py-md-5">
       <section className="wbp-panel wbp-auth-panel mx-auto p-3 p-sm-4 p-md-5">
-        <h1 className="h2 mb-2">{title}</h1>
-        <p className="text-body-secondary mb-4">{description}</p>
+        <h1 className="h2 mb-4">{title}</h1>
         {children}
       </section>
     </main>
@@ -15,7 +14,7 @@ export function AuthForm({ title, description, children }: { title: string; desc
 }
 
 export function FormField({
-  id, label, registration, error, type = 'text', autoComplete,
+  id, label, registration, error, type = 'text', autoComplete, guidanceId,
 }: {
   id: string
   label: string
@@ -23,6 +22,7 @@ export function FormField({
   error?: string
   type?: 'text' | 'email' | 'password'
   autoComplete: string
+  guidanceId?: string
 }) {
   return (
     <div className="mb-3">
@@ -34,7 +34,7 @@ export function FormField({
         type={type}
         autoComplete={autoComplete}
         aria-invalid={!!error}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={[guidanceId, error ? `${id}-error` : undefined].filter(Boolean).join(' ') || undefined}
         required
       />
       {error && <div className="invalid-feedback" id={`${id}-error`}>{error}</div>}
