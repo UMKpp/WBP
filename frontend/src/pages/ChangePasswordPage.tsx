@@ -1,8 +1,9 @@
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
 import { changePasswordSchema } from '../auth/formSchemas'
 import { changePassword } from '../auth/session'
 import { FormField, validateForm } from '../components/AuthForm'
+import { PasswordRequirements } from '../components/PasswordRequirements'
 import { ErrorState } from '../components/States'
 import { errorMessage } from '../services/apiClient'
 import type { ChangePasswordFields } from '../types/auth'
@@ -13,10 +14,11 @@ interface PasswordFormFields extends ChangePasswordFields {
 
 export function ChangePasswordPage() {
   const navigate = useNavigate()
-  const { register, handleSubmit, setError, clearErrors, formState: { errors, isSubmitting } } =
+  const { control, register, handleSubmit, setError, clearErrors, formState: { errors, isSubmitting } } =
     useForm<PasswordFormFields>({
       defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
     })
+  const newPassword = useWatch({ control, name: 'newPassword' })
 
   async function submit(fields: PasswordFormFields) {
     clearErrors()
@@ -40,7 +42,8 @@ export function ChangePasswordPage() {
           <FormField id="current-password" label="Current password" type="password" autoComplete="current-password"
             registration={register('currentPassword')} error={errors.currentPassword?.message} />
           <FormField id="new-password" label="New password" type="password" autoComplete="new-password"
-            registration={register('newPassword')} error={errors.newPassword?.message} />
+            registration={register('newPassword')} error={errors.newPassword?.message} guidanceId="new-password-rules" />
+          <PasswordRequirements password={newPassword} id="new-password-rules" />
           <FormField id="confirm-password" label="Confirm new password" type="password" autoComplete="new-password"
             registration={register('confirmPassword')} error={errors.confirmPassword?.message} />
           <div className="d-flex flex-wrap align-items-center gap-2">
