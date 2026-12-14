@@ -102,7 +102,7 @@ export function WorkspaceLayout() {
                 <WorkspaceIcon name="logout" />
                 {signingOut ? 'Logging out…' : 'Log out'}
               </button>
-              <p className="wbp-icon-credit mb-0">Uicons by <a href="https://www.flaticon.com/uicons">Flaticon</a></p>
+              <p className="wbp-icon-credit mb-0">Icon credits goes to <a href="https://www.flaticon.com/uicons">Flaticon</a></p>
             </div>
           </nav>
         </aside>
