@@ -467,7 +467,7 @@ public class BookingApiTests
     private async Task<(Guid UserId, string AccessToken)> CreateAccountAsync()
     {
         var email = $"{Guid.NewGuid():N}@wbp.example";
-        var password = $"Aa1!{Guid.NewGuid():N}";
+        var password = $"Aa1!{Guid.NewGuid():N}"[..12];
         using var registration = await client.PostAsJsonAsync("/api/v1/auth/register", new RegisterRequest("Booking Test User", email, password));
         Assert.AreEqual(HttpStatusCode.Created, registration.StatusCode);
         using var loginRequest = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/login")
