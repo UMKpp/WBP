@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from '../components/WorkspaceIcon'
 ﻿import { useState } from 'react'
 import { useLocation } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -55,7 +56,7 @@ export function AdminResourcesPage() {
   ] as const
 
   return <>
-    <PageHeading title="Resources"><button className="btn btn-primary" onClick={() => { setEditing('new'); setNotice('') }}>Add resource</button></PageHeading>
+    <PageHeading title="Resources"><button className="btn btn-primary" onClick={() => { setEditing('new'); setNotice('') }}><WorkspaceIcon name="add" /> Add resource</button></PageHeading>
     {notice && <p className="alert alert-success" role="status">{notice}</p>}
     {changeStatus.isError && <ErrorState message={errorMessage(changeStatus.error)} />}
     {lookupError && <ErrorState message={errorMessage(lookupError)} retry={() => {
@@ -96,7 +97,7 @@ export function AdminResourcesPage() {
           <td><span className={`badge ${resource.isActive ? 'text-bg-success' : 'text-bg-secondary'}`}>{resource.isActive ? 'Active' : 'Inactive'}</span></td>
           <td><div className="d-flex flex-wrap gap-1">
             <button className="btn btn-sm btn-outline-primary" aria-label={`Edit ${resource.name}`}
-              onClick={() => { setEditing(resource); setNotice('') }}>Edit</button>
+              onClick={() => { setEditing(resource); setNotice('') }}><WorkspaceIcon name="edit" /> Edit</button>
             <button className="btn btn-sm btn-outline-secondary" disabled={changeStatus.isPending}
               onClick={() => { if (editing !== 'new' && editing?.id === resource.id) setEditing(undefined); changeStatus.mutate(resource) }}>
               {resource.isActive ? 'Deactivate' : 'Activate'}
@@ -153,8 +154,8 @@ function ResourceForm({ resource, floors, amenities, onSaved, onCancel }: {
       <input className="form-check-input me-2" type="checkbox" {...register('isActive')} />Active
     </label>
     <div className="d-flex flex-wrap gap-2">
-      <button className="btn btn-primary" type="submit" disabled={save.isPending}>Save resource</button>
-      <button className="btn btn-outline-secondary" type="button" onClick={onCancel} disabled={save.isPending}>Cancel</button>
+      <button className="btn btn-primary" type="submit" disabled={save.isPending}><WorkspaceIcon name="save" /> Save resource</button>
+      <button className="btn btn-outline-secondary" type="button" onClick={onCancel} disabled={save.isPending}><WorkspaceIcon name="close" /> Cancel</button>
     </div>
   </form>
 }
