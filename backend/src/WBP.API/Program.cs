@@ -32,7 +32,7 @@ if (demoCommand is not null && !builder.Environment.IsDevelopment())
 
 builder.Services.AddPersistence(builder.Configuration, builder.Environment.ContentRootPath);
 builder.Services.AddWbpAuthentication(builder.Configuration);
-if (demoCommand == resetDemoPasswords)
+if (demoCommand is seedDemo or resetDemoPasswords)
 {
     builder.Services.AddIdentityCore<ApplicationUser>().AddDefaultTokenProviders();
     builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
@@ -80,7 +80,8 @@ if (demoCommand is not null)
     {
         await database.Database.MigrateAsync();
         await DemoUserSeed.SeedAsync(database, users,
-            scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>(), app.Configuration);
+            scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>(),
+            scope.ServiceProvider.GetRequiredService<RefreshSessions>(), app.Configuration);
     }
     return;
 }
