@@ -15,6 +15,14 @@ public sealed class TeamsController(IAdministrationService administration) : Con
     public Task<PageResult<TeamDetails>> List([FromQuery] PageQuery query, CancellationToken cancellationToken) =>
         administration.ListTeamsAsync(query, cancellationToken);
 
+    [HttpPost]
+    [ProducesResponseType<TeamDetails>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<TeamDetails>> Create(CreateTeamRequest request, CancellationToken cancellationToken)
+    {
+        var team = await administration.CreateTeamAsync(request, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, team);
+    }
+
     [HttpPut("{teamId:guid}/manager")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> SetManager(Guid teamId, SetTeamManagerRequest request, CancellationToken cancellationToken)
