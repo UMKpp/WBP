@@ -82,7 +82,8 @@ test('a recurring submission shows the booked and conflicting occurrences separa
     ],
   })
   render(<MemoryRouter initialEntries={[bookingPath]}><App /></MemoryRouter>)
-  fireEvent.change(await screen.findByLabelText('Weekly occurrences'), { target: { value: '2' } })
+  fireEvent.click(await screen.findByRole('radio', { name: 'Repeat weekly' }))
+  fireEvent.change(screen.getByLabelText('Number of weeks'), { target: { value: '2' } })
   fireEvent.click(screen.getByRole('button', { name: 'Confirm booking' }))
 
   expect(await screen.findByRole('heading', { name: 'Recurring booking results' })).toBeVisible()
