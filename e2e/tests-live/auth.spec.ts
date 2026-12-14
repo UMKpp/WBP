@@ -44,7 +44,7 @@ test('registers, signs in, restores the session across tabs, changes password an
   const persistedAuthEntries = await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)])
   expect(persistedAuthEntries).toEqual([])
 
-  await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('link', { name: 'Change password' }).click()
+  await page.getByRole('link', { name: 'Hello Frontend' }).click()
   await page.getByLabel('Current password').fill(oldPassword)
   await page.getByLabel('New password', { exact: true }).fill(newPassword)
   await page.getByLabel('Confirm new password').fill(newPassword)
@@ -57,7 +57,7 @@ test('registers, signs in, restores the session across tabs, changes password an
 
   await login(newPassword)
   const loggedOut = authResponse('logout')
-  await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.getByRole('button', { name: 'Log out' }).click()
   expect((await loggedOut).status()).toBe(204)
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
   expect((await context.cookies()).some(cookie => cookie.name === cookieName)).toBe(false)
