@@ -91,6 +91,16 @@ dotnet run --project backend/src/WBP.API --launch-profile http -- --seed-demo
 
 The command applies pending migrations and creates or updates the four demo accounts in one transaction. It keeps the existing demo IDs, updates names and emails, and uses Identity to reset a demo password when it differs from configuration. It stops if another account owns a target email or username, or if an existing team or role assignment conflicts.
 
+### Update hot desks in an existing demo database
+
+Stop the local backend and run this command from the repository root:
+
+```powershell
+dotnet run --project backend/src/WBP.API --launch-profile https -- --seed-demo-desks
+```
+
+The desk-only command updates the existing SQLite database and keeps existing desk IDs, amenities and bookings. It fills each of the four demo floors with five active one-person desks, using the office and floor prefixes `COL1F`, `COL2F`, `KAN1F` and `KAN2F`. It also adds Kandy Floor 2 if it is missing. The same desk update runs as part of `--seed-demo`. Rerunning either command keeps the existing desk IDs.
+
 ### Check or recover local demo accounts
 
 From the repository root, stop the running API before rebuilding the command or modifying demo accounts. Check that the printed database path is the one your API uses. The check reports account existence, roles, team assignments, lockout, configuration provider type, and whether the configured password matches Identity. It never prints passwords or hashes.
