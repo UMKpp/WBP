@@ -52,7 +52,7 @@ export function BookingApprovalsPage() {
 
   return (
     <>
-      <PageHeading title="Booking approvals" localTimes>
+      <PageHeading title="Booking approvals">
         <Link className="btn btn-outline-primary" to="/manager/bookings">View team bookings</Link>
       </PageHeading>
       {notice && <p className="alert alert-success" role="status">{notice}</p>}
