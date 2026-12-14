@@ -39,6 +39,7 @@ public class JwtTokensTests
             }, out _);
 
         Assert.AreEqual(user.Id.ToString(), principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value);
+        Assert.AreEqual(user.FullName, principal.FindFirst(JwtRegisteredClaimNames.Name)?.Value);
         Assert.IsTrue(principal.IsInRole("Manager"));
         Assert.IsFalse(principal.Claims.Any(claim => claim.Value == user.SecurityStamp));
     }
