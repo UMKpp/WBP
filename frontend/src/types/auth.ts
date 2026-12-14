@@ -3,6 +3,7 @@ export type Role = 'Employee' | 'Manager' | 'Admin'
 export interface CurrentUser {
   id: string
   roles: Role[]
+  fullName?: string
 }
 
 export interface LoginFields {
