@@ -1,7 +1,7 @@
 import { WorkspaceIcon } from '../components/WorkspaceIcon'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { Link } from 'react-router'
 import { z } from 'zod'
 import { validateForm } from '../components/AuthForm'
@@ -11,18 +11,22 @@ import { errorMessage } from '../services/apiClient'
 import { getAvailability, getCatalog } from '../services/bookingApi'
 import type { AvailabilityFilters } from '../services/bookingApi'
 import { formatDateTime, formatTime, localDateTimeInput, nextLocalDate, parseLocalDateTime } from '../services/bookingDates'
-import type { AvailabilitySlot } from '../types/bookings'
+import type { Floor } from '../services/adminApi'
+import type { AvailabilitySlot, Resource } from '../types/bookings'
 
 const searchSchema = z.object({
   officeId: z.string(),
+  roomId: z.string(),
   date: z.string().min(1, 'Choose a date.'),
   startTime: z.string().min(1, 'Choose a start time.'),
   endTime: z.string().min(1, 'Choose an end time.'),
-  type: z.enum(['1', '2']),
+  type: z.enum(['', '1', '2']),
   minimumCapacity: z.string().refine(value => !value ||
     (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 2147483647), 'Enter a positive whole number.'),
   amenityIds: z.array(z.string()),
 }).superRefine((fields, context) => {
+  if (!fields.type) context.addIssue({ code: 'custom', path: ['type'], message: 'Choose Room or Desk.' })
+  if (fields.type === '1' && !fields.roomId) context.addIssue({ code: 'custom', path: ['roomId'], message: 'Select a room.' })
   if (!fields.date || !fields.startTime || !fields.endTime) return
   const start = parseLocalDateTime(`${fields.date}T${fields.startTime}`)
   const end = parseLocalDateTime(`${fields.date}T${fields.endTime}`)
@@ -44,23 +48,70 @@ export function AvailabilityPage() {
   const [filters, setFilters] = useState<AvailabilityFilters>()
   const offices = useQuery({ queryKey: ['catalog', 'offices'], queryFn: ({ signal }) => getCatalog('offices', signal) })
   const amenities = useQuery({ queryKey: ['catalog', 'amenities'], queryFn: ({ signal }) => getCatalog('amenities', signal) })
+  const rooms = useQuery({
+    queryKey: ['catalog', 'meeting-rooms'],
+    queryFn: ({ signal }) => getCatalog<Resource>('resources?isActive=true&type=1', signal),
+  })
+  const floors = useQuery({ queryKey: ['catalog', 'floors'], queryFn: ({ signal }) => getCatalog<Floor>('floors', signal) })
   const availability = useQuery({
     queryKey: ['availability', filters],
     queryFn: ({ signal }) => getAvailability(filters!, signal),
     enabled: !!filters,
   })
-  const { register, handleSubmit, setError, formState: { errors } } = useForm<z.infer<typeof searchSchema>>({
+  const { control, register, handleSubmit, setValue, clearErrors, setError, formState: { errors } } = useForm<z.infer<typeof searchSchema>>({
     defaultValues: {
-      officeId: '', type: '1', minimumCapacity: '', amenityIds: [],
+      officeId: '', roomId: '', type: '', minimumCapacity: '', amenityIds: [],
       date: nextLocalDate(localDateTimeInput(new Date()).slice(0, 10), 1), startTime: '09:00', endTime: '17:00',
     },
   })
 
+  const [officeId, resourceType, roomId] = useWatch({
+    control, name: ['officeId', 'type', 'roomId'],
+  })
+  const isRoom = resourceType === '1'
+  const isDesk = resourceType === '2'
+  const desks = useQuery({
+    queryKey: ['catalog', 'active-desks'],
+    queryFn: ({ signal }) => getCatalog<Resource>('resources?isActive=true&type=2', signal),
+    enabled: isDesk,
+  })
+  const deskCapacities = [...new Set((desks.data ?? [])
+    .filter(desk => !officeId || desk.officeId === officeId)
+    .map(desk => desk.capacity))].sort((first, second) => first - second)
+  const floorNumbers = new Map(floors.data?.map(floor => [floor.id, floor.floorNumber]))
+  const roomGroups = (offices.data ?? []).map(office => ({
+    ...office,
+    rooms: (rooms.data ?? []).filter(room => room.officeId === office.id).sort((first, second) =>
+      (floorNumbers.get(first.floorId) ?? 0) - (floorNumbers.get(second.floorId) ?? 0) || first.name.localeCompare(second.name)),
+  })).filter(office => office.rooms.length > 0)
+  const matchingRooms = (rooms.data ?? []).filter(room =>
+    !officeId || room.officeId === officeId)
+  const matchingRoomIds = new Set(matchingRooms.map(room => room.id))
+  const isSelectedRoomValid = matchingRoomIds.has(roomId)
+
+  useEffect(() => {
+    if (rooms.data && roomId && !isSelectedRoomValid) {
+      setValue('roomId', '')
+      setFilters(undefined)
+    }
+  }, [rooms.data, roomId, isSelectedRoomValid, setValue])
+
+  function selectRoom(room: Resource) {
+    setValue('officeId', room.officeId)
+    setValue('type', '1')
+    setValue('roomId', room.id)
+    setValue('minimumCapacity', '')
+    clearErrors(['type', 'minimumCapacity', 'roomId'])
+    setFilters(undefined)
+  }
+
   const submit = handleSubmit(fields => {
-    const valid = validateForm(searchSchema, fields, setError)
+    const valid = validateForm(searchSchema, { ...fields, roomId: isSelectedRoomValid ? fields.roomId : '', minimumCapacity: fields.minimumCapacity ?? '' }, setError)
     if (!valid) return
     const next = {
-      officeId: valid.officeId, type: valid.type, minimumCapacity: valid.minimumCapacity, amenityIds: valid.amenityIds,
+      officeId: valid.officeId, type: valid.type, amenityIds: valid.amenityIds,
+      minimumCapacity: valid.type === '2' ? valid.minimumCapacity : '',
+      resourceId: valid.type === '1' && isSelectedRoomValid ? valid.roomId : undefined,
       startTimeUtc: new Date(`${valid.date}T${valid.startTime}`).toISOString(),
       endTimeUtc: new Date(`${valid.date}T${valid.endTime}`).toISOString(),
     }
@@ -84,25 +135,63 @@ export function AvailabilityPage() {
           <div className="row g-3">
             <div className="col-12 col-md-6 col-xl-4">
               <label htmlFor="office" className="form-label">Office</label>
-              <select id="office" className="form-select" {...register('officeId')}>
+              <select id="office" className="form-select" {...register('officeId', { onChange: () => {
+                if (isDesk) setValue('minimumCapacity', '')
+                setFilters(undefined)
+              } })}>
                 <option value="">All offices</option>
                 {offices.data.map(office => <option key={office.id} value={office.id}>{office.name}</option>)}
               </select>
             </div>
             <div className="col-12 col-md-6 col-xl-4">
               <label htmlFor="resource-type" className="form-label">Resource type</label>
-              <select id="resource-type" className="form-select" {...register('type')}>
+              <select id="resource-type" className={`form-select ${errors.type ? 'is-invalid' : ''}`}
+                aria-invalid={!!errors.type} aria-describedby={errors.type ? 'resource-type-error' : undefined}
+                {...register('type', { onChange: () => {
+                  setValue('minimumCapacity', '')
+                  setValue('roomId', '')
+                  clearErrors(['type', 'minimumCapacity', 'roomId'])
+                  setFilters(undefined)
+                } })}>
+                <option value="" disabled hidden />
                 <option value="1">Room</option><option value="2">Desk</option>
               </select>
+              {errors.type && <div className="invalid-feedback" id="resource-type-error">{errors.type.message}</div>}
             </div>
-            <div className="col-12 col-md-6 col-xl-4">
-              <label htmlFor="minimum-capacity" className="form-label">Minimum capacity</label>
-              <input id="minimum-capacity" type="number" min={1} step={1}
-                className={`form-control ${errors.minimumCapacity ? 'is-invalid' : ''}`}
-                aria-invalid={!!errors.minimumCapacity} aria-describedby={errors.minimumCapacity ? 'capacity-error' : undefined}
-                {...register('minimumCapacity')} />
-              {errors.minimumCapacity && <div className="invalid-feedback" id="capacity-error">{errors.minimumCapacity.message}</div>}
-            </div>
+            {isDesk && (
+              <div className="col-12 col-md-6 col-xl-4">
+                <label htmlFor="minimum-capacity" className="form-label">Capacity needed</label>
+                <select id="minimum-capacity" className="form-select" disabled={!desks.data}
+                  {...register('minimumCapacity')}>
+                  <option value=""></option>
+                  {deskCapacities.map(capacity => <option key={capacity} value={capacity}>{capacity} {capacity === 1 ? 'person' : 'people'}</option>)}
+                </select>
+                {desks.isError && <ErrorState message={errorMessage(desks.error)} retry={() => { void desks.refetch() }} />}
+              </div>
+            )}
+            {isRoom && (
+              <div className="col-12 col-md-6 col-xl-4">
+                <label htmlFor="meeting-room" className="form-label">Room name</label>
+                <select id="meeting-room" className={`form-select ${errors.roomId ? 'is-invalid' : ''}`} value={isSelectedRoomValid ? roomId : ''}
+                  aria-invalid={!!errors.roomId} aria-describedby={errors.roomId ? 'meeting-room-error' : undefined}
+                  disabled={!rooms.data} {...register('roomId', { onChange: () => { clearErrors('roomId'); setFilters(undefined) } })}>
+                  <option value="" disabled hidden />
+                  {roomGroups.flatMap(office => {
+                    const floorIds = new Set(office.rooms.map(room => room.floorId))
+                    return [...floorIds].map(floorId => {
+                      const floorNumber = floorNumbers.get(floorId)
+                      const options = office.rooms.filter(room => room.floorId === floorId && matchingRoomIds.has(room.id))
+                      return options.length > 0 && (
+                        <optgroup key={floorId} label={floorNumber === undefined ? office.name : `${office.name} — Floor ${floorNumber}`}>
+                          {options.map(room => <option key={room.id} value={room.id}>{room.name} — {room.capacity} people</option>)}
+                        </optgroup>
+                      )
+                    })
+                  })}
+                </select>
+                {errors.roomId && <div className="invalid-feedback" id="meeting-room-error">{errors.roomId.message}</div>}
+              </div>
+            )}
             {([
               { name: 'date', label: 'Date', type: 'date' },
               { name: 'startTime', label: 'Start time', type: 'time' },
@@ -135,6 +224,34 @@ export function AvailabilityPage() {
           <button className="btn btn-primary mt-4" type="submit" disabled={availability.isFetching}><WorkspaceIcon name="search" /> Search availability</button>
         </form>
       )}
+      <details className="wbp-panel p-3 p-md-4 mb-4 wbp-room-guide">
+        <summary className="fw-semibold"><WorkspaceIcon name="chair" /> Meeting room capacity guide</summary>
+        {(rooms.isPending || floors.isPending) && <LoadingState message="Loading meeting rooms..." />}
+        {(rooms.isError || floors.isError) && <ErrorState message={errorMessage(rooms.error ?? floors.error)}
+          retry={() => { void rooms.refetch(); void floors.refetch() }} />}
+        {rooms.data && !roomGroups.length && <p className="text-body-secondary mt-3 mb-0">No active meeting rooms.</p>}
+        {roomGroups.map(office => (
+          <section className="mt-3" key={office.id}>
+            <h2 className="h6 fw-semibold">{office.name} office</h2>
+            <div className="wbp-dashboard-grid">
+              {office.rooms.map(room => {
+                const floorNumber = floorNumbers.get(room.floorId)
+                const isSelected = isRoom && isSelectedRoomValid && room.id === roomId
+                return (
+                  <button type="button" key={room.id} className={`wbp-panel wbp-room-option text-start p-3 ${isSelected ? 'is-selected' : ''}`}
+                    aria-pressed={isSelected} onClick={() => selectRoom(room)}>
+                    <span className="d-block fw-semibold text-break">{room.name}</span>
+                    <span className="small text-body-secondary d-flex flex-wrap gap-3">
+                      {floorNumber !== undefined && <span>Floor {floorNumber}</span>}
+                      <span><WorkspaceIcon name="users" /> {room.capacity} people</span>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+        ))}
+      </details>
       {filters && availability.isFetching && <LoadingState message="Checking availability..." />}
       {availability.isError && <ErrorState message={errorMessage(availability.error)}
         retry={() => { void availability.refetch() }} />}
