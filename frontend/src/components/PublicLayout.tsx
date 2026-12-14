@@ -20,8 +20,8 @@ export function PublicLayout() {
     : isRegistrationPage ? 'wbp-public-register'
     : ''
   return (
-    <div className="wbp-public-layout">
-      <header className="wbp-header border-bottom bg-white">
+    <div className={`wbp-public-layout ${backgroundClass}`}>
+      <header className={backgroundClass ? 'wbp-public-header' : 'wbp-header border-bottom bg-white'}>
         <div className="container d-flex flex-wrap align-items-center justify-content-between gap-2 py-3">
           <Brand compact />
           <nav className="d-flex flex-wrap gap-2" aria-label="Public navigation">
@@ -36,7 +36,7 @@ export function PublicLayout() {
           </nav>
         </div>
       </header>
-      <div className={`wbp-public-content ${backgroundClass}`}>
+      <div className="wbp-public-content">
         <Outlet />
       </div>
     </div>
