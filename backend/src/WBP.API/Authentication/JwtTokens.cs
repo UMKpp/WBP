@@ -39,6 +39,7 @@ public sealed class JwtTokens(IOptions<JwtSettings> settings)
         {
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new(JwtRegisteredClaimNames.Name, user.FullName),
             new(SecurityStampClaim, HashSecurityStamp(user.SecurityStamp!))
         };
         claims.AddRange(roles.Select(role => new Claim("role", role)));
