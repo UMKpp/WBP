@@ -91,6 +91,39 @@ dotnet run --project backend/src/WBP.API --launch-profile http -- --seed-demo
 
 The command applies pending migrations, creates missing demo accounts and role assignments in one transaction, and exits. Existing account passwords and policy settings are preserved on reruns.
 
+### Check or recover local demo accounts
+
+From the repository root, stop the running API before rebuilding the command or modifying demo accounts. Check that the printed database path is the one your API uses. The check reports account existence, roles, team assignments, lockout, configuration provider type, and whether the configured password matches Identity. It never prints passwords or hashes.
+
+```powershell
+dotnet run --project backend/src/WBP.API --launch-profile https -- --check-demo-accounts
+```
+
+Set the four keys in the API project's User Secrets. This PowerShell example prompts without echoing and pipes the values to the .NET CLI instead of putting them in command arguments or a workspace file. Use distinct passwords of at least eight characters containing an uppercase letter, a lowercase letter, a digit, and a symbol. If you set any matching `DemoUsers__...__Password` environment variables, those override User Secrets. Use the same Windows account and database override as your API.
+
+```powershell
+$demoPasswords = @{}
+try {
+    foreach ($account in 'Admin', 'Manager', 'Employee1', 'Employee2') {
+        $password = Read-Host "New $account demo password" -AsSecureString
+        $demoPasswords["DemoUsers:${account}:Password"] = [Net.NetworkCredential]::new('', $password).Password
+    }
+    $demoPasswords | ConvertTo-Json -Compress | dotnet user-secrets set --project backend/src/WBP.API
+} finally {
+    $demoPasswords.Clear()
+    Remove-Variable password -ErrorAction SilentlyContinue
+}
+```
+
+If the demo users are missing, run the seed command. If they already exist and their passwords need to change, run the reset command instead. It uses Identity password resets, clears demo-account lockouts, and revokes their existing refresh sessions. The reset changes all four demo passwords together and preserves the accounts, roles, and team assignments. Run the check again, then restart the API and sign in.
+
+```powershell
+# Create missing demo users
+dotnet run --project backend/src/WBP.API --launch-profile https -- --seed-demo
+# Use this only when resetting existing accounts
+dotnet run --project backend/src/WBP.API --launch-profile https -- --reset-demo-passwords
+```
+
 ## Project references
 
 | Project | Direct references | Purpose |
