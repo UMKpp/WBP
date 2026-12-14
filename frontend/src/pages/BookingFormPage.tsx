@@ -1,7 +1,7 @@
 import { WorkspaceIcon } from '../components/WorkspaceIcon'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { z } from 'zod'
 import { validateForm } from '../components/AuthForm'
@@ -17,7 +17,8 @@ const formSchema = z.object({
   resourceId: z.string().min(1, 'Choose a workspace.'),
   start: z.string().refine(value => !!parseLocalDateTime(value), 'Choose a valid local start time.'),
   end: z.string().refine(value => !!parseLocalDateTime(value), 'Choose a valid local end time.'),
-  occurrenceCount: z.enum(['1', '2', '3', '4']),
+  frequency: z.enum(['once', 'weekly']),
+  occurrenceCount: z.enum(['2', '3', '4']),
 }).refine(({ start, end }) => new Date(end) > new Date(start), {
   path: ['end'], message: 'End time must be after start time.',
 })
@@ -43,7 +44,7 @@ export function NewBookingPage() {
     return <><ErrorState message={errorMessage(resource.error)} /><Link to="/availability">Back to availability</Link></>
   }
   return <BookingForm key={`${resourceId}-${start}-${end}`} resources={[resource.data]}
-    initial={{ resourceId, start, end, occurrenceCount: '1' }} />
+    initial={{ resourceId, start, end, frequency: 'once', occurrenceCount: '2' }} />
 }
 
 export function EditBookingPage() {
@@ -67,7 +68,7 @@ export function EditBookingPage() {
   return <BookingForm key={bookingId} booking={booking.data} resources={resources.data}
     initial={{
       resourceId: booking.data.resourceId, start: localDateTimeInput(new Date(booking.data.startTimeUtc)),
-      end: localDateTimeInput(new Date(booking.data.endTimeUtc)), occurrenceCount: '1',
+      end: localDateTimeInput(new Date(booking.data.endTimeUtc)), frequency: 'once', occurrenceCount: '2',
     }} />
 }
 
@@ -75,7 +76,8 @@ function BookingForm({ booking, resources, initial }: { booking?: Booking; resou
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [series, setSeries] = useState<RecurringBookingResult>()
-  const { register, handleSubmit, setError, formState: { errors } } = useForm<BookingFields>({ defaultValues: initial })
+  const { control, register, handleSubmit, setError, formState: { errors } } = useForm<BookingFields>({ defaultValues: initial })
+  const frequency = useWatch({ control, name: 'frequency' })
   const save = useMutation({
     mutationFn: async (fields: BookingFields) => {
       const body: SaveBooking = {
@@ -84,7 +86,7 @@ function BookingForm({ booking, resources, initial }: { booking?: Booking; resou
         endTimeUtc: new Date(fields.end).toISOString(),
       }
       if (booking) return { booking: await updateBooking(booking.id, body) }
-      if (fields.occurrenceCount === '1') return { booking: await createBooking(body) }
+      if (fields.frequency === 'once') return { booking: await createBooking(body) }
       return { series: await createRecurring({ ...body, occurrenceCount: Number(fields.occurrenceCount) }) }
     },
     onSuccess: result => {
@@ -158,14 +160,30 @@ function BookingForm({ booking, resources, initial }: { booking?: Booking; resou
           </div>
         ))}
         {!booking && (
-          <div className="mb-3">
-            <label className="form-label" htmlFor="occurrences">Weekly occurrences</label>
-            <select className="form-select" id="occurrences" aria-describedby="recurrence-help" {...register('occurrenceCount')}>
-              <option value="1">1 (single booking)</option><option value="2">2 weeks</option>
-              <option value="3">3 weeks</option><option value="4">4 weeks</option>
-            </select>
-            <p id="recurrence-help" className="form-text">Repeats every seven days in UTC. A conflict in one week does not stop the others.</p>
-          </div>
+          <>
+            <fieldset className="mb-3">
+              <legend className="h6">Booking frequency</legend>
+              <div className="form-check">
+                <input className="form-check-input" id="booking-once" type="radio" value="once" {...register('frequency')} />
+                <label className="form-check-label" htmlFor="booking-once">One-time booking</label>
+              </div>
+              <div className="form-check">
+                <input className="form-check-input" id="booking-weekly" type="radio" value="weekly" {...register('frequency')} />
+                <label className="form-check-label" htmlFor="booking-weekly">Repeat weekly</label>
+              </div>
+            </fieldset>
+            {frequency === 'weekly' && (
+              <div className="mb-3">
+                <label className="form-label" htmlFor="occurrences">Number of weeks</label>
+                <select className="form-select" id="occurrences" aria-describedby="recurrence-help" {...register('occurrenceCount')}>
+                  <option value="2">2 weeks</option>
+                  <option value="3">3 weeks</option>
+                  <option value="4">4 weeks</option>
+                </select>
+                <p id="recurrence-help" className="form-text">Includes the initial booking. The time repeats every seven days in UTC.</p>
+              </div>
+            )}
+          </>
         )}
         <div className="d-flex flex-wrap gap-2">
           <button className="btn btn-primary" type="submit" disabled={save.isPending}>
