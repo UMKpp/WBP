@@ -102,7 +102,7 @@ function BookingForm({ booking, resources, initial }: { booking?: Booking; resou
   if (series) {
     return (
       <>
-        <PageHeading title="Recurring booking results" localTimes />
+        <PageHeading title="Recurring booking results" />
         <div className="wbp-panel p-3 p-md-4">
           <p role="status">{series.occurrences.filter(occurrence => occurrence.booking).length} of {series.occurrences.length} occurrences booked.</p>
           <ol className="list-group list-group-numbered">
@@ -128,7 +128,7 @@ function BookingForm({ booking, resources, initial }: { booking?: Booking; resou
 
   return (
     <>
-      <PageHeading title={booking ? 'Edit booking' : 'Book a workspace'} localTimes />
+      <PageHeading title={booking ? 'Edit booking' : 'Book a workspace'} />
       <form className="wbp-panel wbp-auth-panel p-3 p-md-4" noValidate onSubmit={handleSubmit(fields => {
         const valid = validateForm(formSchema, fields, setError)
         if (valid) save.mutate(valid)
