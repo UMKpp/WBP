@@ -6,7 +6,7 @@ public sealed class MaximumPasswordLengthValidator : IPasswordValidator<Applicat
 {
     public Task<IdentityResult> ValidateAsync(UserManager<ApplicationUser> manager, ApplicationUser user, string? password)
     {
-        const int maximumLength = 12;
+        const int maximumLength = 128;
         var result = password?.Length > maximumLength
             ? IdentityResult.Failed(new IdentityError
             {
