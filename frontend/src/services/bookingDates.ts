@@ -1,6 +1,8 @@
 const dateTimeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 
+export const formatDate = (value: string) => dateFormat.format(new Date(value))
 export const formatDateTime = (value: string) => dateTimeFormat.format(new Date(value))
 export const formatTime = (value: string) => timeFormat.format(new Date(value))
 
