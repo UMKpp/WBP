@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from '../App'
+import { changePasswordSchema, registrationSchema } from '../auth/formSchemas'
 import { authenticatedRequest, signIn, signOut } from '../auth/session'
 import type { Role } from '../types/auth'
 
@@ -74,11 +75,56 @@ test('registration sends only account fields and directs the user to sign in', a
   fireEvent.change(await screen.findByLabelText('Full name'), { target: { value: 'Test Employee' } })
   fireEvent.change(screen.getByLabelText('Email address'), { target: { value: email } })
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: password } })
+  const confirmation = screen.getByLabelText('Confirm password')
+  fireEvent.change(confirmation, { target: { value: 'Different1!' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+  expect(await screen.findByText('Passwords must match.')).toBeVisible()
+  expect(fetchApi.mock.calls.some(([path]) => routePath(path).endsWith('/register'))).toBe(false)
+
+  fireEvent.change(confirmation, { target: { value: password } })
   fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
   expect(await screen.findByText('Your account is ready. Sign in to continue.')).toBeVisible()
   const registration = fetchApi.mock.calls.find(([path]) => routePath(path).endsWith('/register'))
   expect(JSON.parse(String(registration?.[1]?.body))).toEqual({ fullName: 'Test Employee', email, password })
+})
+
+test.each([
+  ['Aa1!bcd', false], ['Aa1!bcdefghij', false], ['aa1!bcde', false],
+  ['AA1!BCDE', false], ['Aaa!bcde', false], ['Aa1abcde', false],
+  ['Aa1!bcde', true], ['Aa1!bcdefghi', true],
+])('registration and password change enforce the same rules for %s', (newPassword, isValid) => {
+  expect(registrationSchema.safeParse({
+    fullName: 'Test Employee', email, password: newPassword, confirmPassword: newPassword,
+  }).success).toBe(isValid)
+  expect(changePasswordSchema.safeParse({
+    currentPassword: password, newPassword, confirmPassword: newPassword,
+  }).success).toBe(isValid)
+})
+
+test('change password updates feedback as requirements are met and rejects mismatched confirmation', async () => {
+  await signIn({ email, password })
+  renderRoute('/account/password')
+  const newPassword = await screen.findByLabelText('New password', { exact: true })
+  fireEvent.change(newPassword, { target: { value: 'Aa1bcdef' } })
+  expect(screen.getByText('Password strength: Strong')).toBeVisible()
+  expect(screen.getByText('Include a special character.')).toBeVisible()
+  expect(screen.queryByText(/Your password is strong enough/)).toBeNull()
+
+  fireEvent.change(newPassword, { target: { value: password } })
+  expect(screen.getByText(/Your password is strong enough/)).toBeVisible()
+  expect(screen.queryByText('Include a special character.')).toBeNull()
+
+  fireEvent.change(newPassword, { target: { value: 'Aa1!bcdefghij' } })
+  expect(screen.getByText('Use 8 to 12 characters.')).toBeVisible()
+  expect(screen.queryByText(/Your password is strong enough/)).toBeNull()
+
+  fireEvent.change(newPassword, { target: { value: password } })
+  fireEvent.change(screen.getByLabelText('Current password'), { target: { value: password } })
+  fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'Different1!' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save password' }))
+  expect(await screen.findByText('Passwords must match.')).toBeVisible()
+  expect(fetchApi.mock.calls.some(([path]) => routePath(path).endsWith('/change-password'))).toBe(false)
 })
 
 test('a guest opening a protected route is sent to sign in', async () => {
