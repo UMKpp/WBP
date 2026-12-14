@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { formatDateTime, localTimeZone } from '../services/bookingDates'
+import { formatDateTime } from '../services/bookingDates'
 import { bookingStatuses } from '../types/bookings'
 import type { Booking, BookingStatus, Page } from '../types/bookings'
 
@@ -16,16 +16,14 @@ export function StatusBadge({ status }: { status: BookingStatus }) {
   return <span className={`badge rounded-pill ${statusClasses[status]}`}>{bookingStatuses[status]}</span>
 }
 
-export function PageHeading({ title, children, localTimes = false }: {
+export function PageHeading({ title, children }: {
   title: string
   children?: ReactNode
-  localTimes?: boolean
 }) {
   return (
     <header className="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-4">
       <div>
         <h1 className="h2 mb-1">{title}</h1>
-        {localTimes && <p className="text-body-secondary mb-0">Local time ({localTimeZone})</p>}
       </div>
       {children}
     </header>
