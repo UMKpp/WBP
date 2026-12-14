@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from './WorkspaceIcon'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { formatDateTime } from '../services/bookingDates'
@@ -60,10 +61,10 @@ export function Pagination({ result, changePage, label = 'Pagination' }: {
   return (
     <nav className="d-flex flex-wrap align-items-center gap-2 mt-3" aria-label={label}>
       <button className="btn btn-sm btn-outline-secondary" type="button" disabled={result.page <= 1}
-        onClick={() => changePage(result.page - 1)}>Previous</button>
+        onClick={() => changePage(result.page - 1)}><WorkspaceIcon name="previous" /> Previous</button>
       <span className="small text-body-secondary">Page {result.page} of {Math.max(1, pageCount)}</span>
       <button className="btn btn-sm btn-outline-secondary" type="button" disabled={result.page >= pageCount}
-        onClick={() => changePage(result.page + 1)}>Next</button>
+        onClick={() => changePage(result.page + 1)}><WorkspaceIcon name="next" /> Next</button>
     </nav>
   )
 }
