@@ -67,12 +67,12 @@ test('resource form rejects missing fields and sends numeric capacity and type w
   fireEvent.click(form.getByRole('button', { name: 'Save resource' }))
   expect(await screen.findByText('Enter a resource name.')).toBeVisible()
   expect(screen.getByText('Enter a whole number of at least 1.')).toBeVisible()
-  expect(screen.getByText('Choose a floor.')).toBeVisible()
+  expect(form.getByLabelText('Floor')).toHaveValue(floor.id)
+  expect(form.queryByRole('option', { name: 'Choose a floor' })).not.toBeInTheDocument()
   expect(fetchApi.mock.calls.some(([, init]) => init?.method === 'POST' && String(init.body).includes('floorId'))).toBe(false)
 
   fireEvent.change(form.getByLabelText('Resource name'), { target: { value: 'Project Room' } })
   fireEvent.change(form.getByLabelText('Capacity'), { target: { value: '12' } })
-  fireEvent.change(form.getByLabelText('Floor'), { target: { value: floor.id } })
   fireEvent.click(form.getByRole('button', { name: 'Save resource' }))
 
   expect(await screen.findByText('Resource saved.')).toBeVisible()
