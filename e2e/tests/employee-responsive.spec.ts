@@ -52,7 +52,7 @@ for (const width of [375, 390, 768, 1024, 1440]) {
 
     await page.goto('/dashboard/employee')
     await expect(page.getByRole('link', { name: 'Window Desk' })).toBeVisible()
-    await expectPage('Employee dashboard')
+    await expectPage('Dashboard')
     await page.getByRole('navigation', { name: 'Employee shortcuts' }).getByRole('link', { name: 'Find a workspace' }).click()
     await page.getByRole('button', { name: 'Search availability' }).click()
     await expect(page.getByText('Unavailable', { exact: true })).toBeVisible()
