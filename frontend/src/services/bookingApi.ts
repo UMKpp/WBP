@@ -6,6 +6,7 @@ import type {
 
 export interface AvailabilityFilters {
   officeId: string
+  resourceId?: string
   startTimeUtc: string
   endTimeUtc: string
   type: string
@@ -69,7 +70,7 @@ export const cancelBooking = (id: string) =>
 export const createRecurring = (body: SaveBooking & { occurrenceCount: number }) =>
   authenticatedRequest<RecurringBookingResult>('bookings/recurring', { method: 'POST', body })
 
-export async function getCatalog<T extends CatalogItem>(path: 'offices' | 'amenities' | 'resources?isActive=true',
+export async function getCatalog<T = CatalogItem>(path: 'offices' | 'amenities' | 'floors' | 'resources?isActive=true' | 'resources?isActive=true&type=1' | 'resources?isActive=true&type=2',
   signal?: AbortSignal): Promise<T[]> {
   const items: T[] = []
   const separator = path.includes('?') ? '&' : '?'
@@ -103,6 +104,7 @@ export async function getAvailability(filters: AvailabilityFilters, signal?: Abo
     for (const amenityId of filters.amenityIds) params.append('amenityIds', amenityId)
     const dayResults = await authenticatedRequest<ResourceAvailability[]>(`availability?${params}`, { signal })
     for (const result of dayResults) {
+      if (filters.resourceId && result.resource.id !== filters.resourceId) continue
       const slots = results.get(result.resource.id)?.slots ?? []
       result.slots.forEach((slot, index) => {
         // The API accepts one UTC date and has no 24:00 value.
