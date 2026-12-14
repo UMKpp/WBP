@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from '../components/WorkspaceIcon'
 ﻿import { useState } from 'react'
 import { useLocation } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -52,7 +53,7 @@ export function AdminCatalogPage({ kind }: { kind: Catalog }) {
   return <>
     <PageHeading title={title}>
       <button className="btn btn-primary" onClick={() => { setEditing('new'); setDeleting(undefined); setNotice(''); remove.reset() }}>
-        Add {singular}
+        <WorkspaceIcon name="add" /> Add {singular}
       </button>
     </PageHeading>
     {notice && <p className="alert alert-success" role="status">{notice}</p>}
@@ -94,9 +95,9 @@ export function AdminCatalogPage({ kind }: { kind: Catalog }) {
           {'officeId' in record && <td>{offices.data?.find(office => office.id === record.officeId)?.name ?? 'Office unavailable'}</td>}
           <td><div className="d-flex flex-wrap gap-1">
             <button className="btn btn-sm btn-outline-primary" aria-label={`Edit ${label(record)}`}
-              onClick={() => { setEditing(record); setDeleting(undefined); setNotice('') }}>Edit</button>
+              onClick={() => { setEditing(record); setDeleting(undefined); setNotice('') }}><WorkspaceIcon name="edit" /> Edit</button>
             {kind !== 'amenities' && <button className="btn btn-sm btn-outline-danger" aria-label={`Delete ${label(record)}`}
-              disabled={remove.isPending} onClick={() => { setDeleting(record); setEditing(undefined); setNotice(''); remove.reset() }}>Delete</button>}
+              disabled={remove.isPending} onClick={() => { setDeleting(record); setEditing(undefined); setNotice(''); remove.reset() }}><WorkspaceIcon name="delete" /> Delete</button>}
           </div></td>
         </tr>)}
       </AdminTable> : <EmptyState title={`No matching ${kind}`} />}
