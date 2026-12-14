@@ -5,11 +5,12 @@ test.use({ timezoneId: 'Asia/Colombo' })
 
 test('employee searches, books, handles a recurring conflict, edits and cancels through the HTTPS API', async ({ page }) => {
   const email = `employee-${randomUUID()}@wbp.example`
-  const password = `Wbp1!${randomUUID()}`
+  const password = `Wbp1!${randomUUID().slice(0, 7)}`
   await page.goto('/register')
   await page.getByLabel('Full name').fill('Employee Booking Test')
   await page.getByLabel('Email address').fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByLabel('Confirm password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.getByText('Your account is ready. Sign in to continue.')).toBeVisible()
   await page.getByLabel('Email address').fill(email)
