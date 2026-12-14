@@ -59,10 +59,33 @@ public class AdministrationTests
         using var catalog = await client.GetAsync($"{Api}/resources");
         using var createOffice = await client.PostAsJsonAsync($"{Api}/offices", new SaveOfficeRequest("New Office", "Colombo"));
         using var users = await client.GetAsync($"{Api}/users");
+        using var createUser = await client.PostAsJsonAsync($"{Api}/users", new RegisterRequest("New Employee", "new-employee@wbp.example", password));
+        using var createTeam = await client.PostAsJsonAsync($"{Api}/teams", new CreateTeamRequest("Design"));
 
         Assert.AreEqual(HttpStatusCode.OK, catalog.StatusCode);
         await AssertProblemAsync(createOffice, HttpStatusCode.Forbidden);
         await AssertProblemAsync(users, HttpStatusCode.Forbidden);
+        await AssertProblemAsync(createUser, HttpStatusCode.Forbidden);
+        await AssertProblemAsync(createTeam, HttpStatusCode.Forbidden);
+    }
+
+    [TestMethod]
+    public async Task AdminCanCreateAnEmployeeAndATeam()
+    {
+        await SignInAsAsync(WbpRoles.Admin);
+        var account = new RegisterRequest("New Employee", "new-employee@wbp.example", password);
+
+        using var user = await client.PostAsJsonAsync($"{Api}/users", account);
+        using var duplicateUser = await client.PostAsJsonAsync($"{Api}/users", account);
+        using var team = await client.PostAsJsonAsync($"{Api}/teams", new CreateTeamRequest(" Design "));
+        using var duplicateTeam = await client.PostAsJsonAsync($"{Api}/teams", new CreateTeamRequest("design"));
+
+        Assert.AreEqual(HttpStatusCode.Created, user.StatusCode);
+        await AssertProblemAsync(duplicateUser, HttpStatusCode.Conflict);
+        Assert.AreEqual("Design", (await ReadAsync<TeamDetails>(team, HttpStatusCode.Created)).Name);
+        await AssertProblemAsync(duplicateTeam, HttpStatusCode.Conflict);
+        var matchingUsers = await client.GetFromJsonAsync<PageResult<UserDetails>>($"{Api}/users?search=new-employee");
+        CollectionAssert.AreEqual(new[] { WbpRoles.Employee }, matchingUsers!.Items.Single().Roles.ToArray());
     }
 
     [TestMethod]
