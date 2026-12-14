@@ -345,14 +345,13 @@ public class AuthenticationTests
 
 
     [TestMethod]
-    [DataRow("Aa1!bcd", false)]
-    [DataRow("Aa1!bcdefghij", false)]
-    [DataRow("aa1!bcde", false)]
-    [DataRow("AA1!BCDE", false)]
-    [DataRow("Aaa!bcde", false)]
-    [DataRow("Aa1abcde", false)]
-    [DataRow("Aa1!bcde", true)]
-    [DataRow("Aa1!bcdefghi", true)]
+    [DataRow("Aa1!bcde", false)]
+    [DataRow("Aa1!bcdefghij", true)]
+    [DataRow("aa1!bcdef", false)]
+    [DataRow("AA1!BCDEF", false)]
+    [DataRow("Aaa!bcdef", false)]
+    [DataRow("Aa1abcdef", false)]
+    [DataRow("Aa1!bcdef", true)]
     public async Task RegistrationAndPasswordChangeApplyTheSamePolicy(string newPassword, bool isValid)
     {
         await RegisterAsync();
@@ -377,9 +376,9 @@ public class AuthenticationTests
     }
 
     [TestMethod]
-    public async Task LoginAcceptsAnExistingPasswordLongerThanTheNewLimit()
+    public async Task LoginAcceptsAnExistingEightCharacterPassword()
     {
-        var legacyPassword = $"Aa1!{Guid.NewGuid():N}";
+        var legacyPassword = $"Aa1!{Guid.NewGuid():N}"[..8];
         using var scope = host.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var user = new ApplicationUser { UserName = Email, Email = Email, FullName = "Existing Employee" };
