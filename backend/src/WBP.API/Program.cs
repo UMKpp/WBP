@@ -15,9 +15,10 @@ using WBP.Infrastructure.Identity;
 using WBP.Infrastructure.Persistence;
 
 const string seedDemo = "--seed-demo";
+const string seedDemoDesks = "--seed-demo-desks";
 const string checkDemoAccounts = "--check-demo-accounts";
 const string resetDemoPasswords = "--reset-demo-passwords";
-string[] demoCommands = [seedDemo, checkDemoAccounts, resetDemoPasswords];
+string[] demoCommands = [seedDemo, seedDemoDesks, checkDemoAccounts, resetDemoPasswords];
 var requestedDemoCommands = args.Where(argument => demoCommands.Contains(argument)).ToArray();
 if (requestedDemoCommands.Length > 1)
 {
@@ -76,12 +77,18 @@ if (demoCommand is not null)
         await DemoUserSeed.ResetPasswordsAsync(database, users,
             scope.ServiceProvider.GetRequiredService<RefreshSessions>(), app.Configuration);
     }
+    else if (demoCommand == seedDemoDesks)
+    {
+        await DatabaseSeed.SeedDemoDesksAsync(database);
+        Console.WriteLine("Verified five active hot desks per demo floor.");
+    }
     else
     {
         await database.Database.MigrateAsync();
         await DemoUserSeed.SeedAsync(database, users,
             scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>(),
             scope.ServiceProvider.GetRequiredService<RefreshSessions>(), app.Configuration);
+        await DatabaseSeed.SeedDemoDesksAsync(database);
     }
     return;
 }
