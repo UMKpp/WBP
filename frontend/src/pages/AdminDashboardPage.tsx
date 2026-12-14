@@ -1,6 +1,7 @@
 ﻿import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { AdminIcon } from '../components/AdminIcon'
+import { WorkspaceIcon } from '../components/WorkspaceIcon'
+import { DashboardSummaryCard } from '../components/DashboardSummaryCard'
 import { ErrorState, LoadingState } from '../components/States'
 import { errorMessage } from '../services/apiClient'
 import { getAdminPage } from '../services/adminApi'
@@ -30,31 +31,27 @@ export function AdminDashboardPage() {
     return counts.map(page => page.totalCount)
   } })
   return (
-    <div className="wbp-admin-dashboard">
+    <div className="wbp-dashboard">
       <header className="mb-4">
         <h1 className="mb-2">Admin dashboard</h1>
-        <p className="wbp-admin-muted mb-0">Manage your workspace, resources and users.</p>
+        <p className="wbp-dashboard-muted mb-0">Manage your workspace, resources and users.</p>
       </header>
       {summary.isPending && <LoadingState message="Loading workspace counts..." />}
       {summary.isError && <ErrorState message={errorMessage(summary.error)} retry={() => { void summary.refetch() }} />}
       {summary.data && (
-        <dl className="wbp-admin-grid mb-4">
+        <dl className="wbp-dashboard-grid mb-4">
           {summaryCards.map(({ label, icon }, index) => (
-            <div className="wbp-panel wbp-admin-summary-card" key={label}>
-              <AdminIcon name={icon} />
-              <dt className="wbp-admin-muted fw-medium mt-3">{label}</dt>
-              <dd className="fs-2 fw-bold mb-0">{summary.data[index]}</dd>
-            </div>
+            <DashboardSummaryCard key={label} label={label} icon={icon} count={summary.data[index]} />
           ))}
         </dl>
       )}
       <nav aria-labelledby="admin-quick-actions">
         <h2 className="h5 fw-semibold mb-3" id="admin-quick-actions">Quick actions</h2>
-        <div className="wbp-admin-grid">
+        <div className="wbp-dashboard-grid">
           {quickActions.map(({ path, label, icon, create }) => (
             <Link key={path} to={path} state={create ? { create } : undefined}
               className="wbp-panel wbp-admin-action text-decoration-none fw-medium">
-              <AdminIcon name={icon} /> {label}
+              <WorkspaceIcon name={icon} /> {label}
             </Link>
           ))}
         </div>
