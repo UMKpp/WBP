@@ -29,16 +29,16 @@
 }
 
 .wbp-header { border-color: var(--wbp-border) !important; }
-.wbp-brand { color: var(--bs-body-color); font-weight: 650; }
 .wbp-mark {
   display: inline-grid;
   place-items: center;
-  inline-size: 1.9rem;
-  block-size: 1.9rem;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
   flex: none;
   border-radius: .45rem;
-  background: var(--wbp-accent);
+  background: var(--wbp-accent-dark);
   color: #fff;
+  font-weight: 700;
 }
 
 .wbp-panel {
@@ -55,13 +55,6 @@
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
-}
-
-.wbp-public-layout .wbp-mark {
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-  background: var(--wbp-accent-dark);
-  font-weight: 700;
 }
 
 .wbp-public-header {
@@ -106,7 +99,6 @@
   background: #edf2fa;
 }
 
-.wbp-sidebar .wbp-account-link { margin-top: .5rem; }
 .wbp-content { min-width: 0; }
 .wbp-content > * { max-width: 72rem; }
 
@@ -127,4 +119,108 @@
 .wbp-workspace input[type="date"], .wbp-workspace input[type="time"], .wbp-workspace input[type="datetime-local"] {
   max-width: 100%;
   min-width: 0;
+}
+
+
+.wbp-admin-header, .wbp-admin-workspace {
+  --wbp-accent: #30477d;
+  --wbp-accent-dark: #30477d;
+  --wbp-border: #e2e8f0;
+  --wbp-admin-active: #e8edf5;
+  --bs-body-color: #1e293b;
+  color: var(--bs-body-color);
+}
+
+.wbp-admin-header .navbar-toggler {
+  border: 0;
+  padding: .5rem;
+}
+
+.wbp-admin-greeting {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  color: var(--wbp-accent);
+  font-weight: 600;
+}
+
+.wbp-admin-icon { flex: none; color: var(--wbp-accent); }
+.wbp-admin-workspace { background: #f3f5f9; }
+
+.wbp-admin-workspace .nav-link {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 44px;
+  padding: .55rem .7rem;
+  border-radius: .5rem;
+  color: var(--bs-body-color);
+  font-size: .875rem;
+}
+
+.wbp-admin-workspace .nav-link:hover,
+.wbp-admin-workspace .nav-link.active {
+  color: var(--wbp-accent);
+  background: var(--wbp-admin-active);
+}
+
+.wbp-admin-workspace .nav-link.active { font-weight: 600; }
+
+.wbp-admin-nav-heading {
+  padding-inline: .7rem;
+  color: #64748b;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+
+.wbp-admin-logout { border-top: 1px solid var(--wbp-border); }
+.wbp-admin-muted { color: #64748b; }
+.wbp-content > .wbp-admin-dashboard { max-width: none; }
+.wbp-admin-dashboard h1 { font-size: clamp(1.6rem, 3vw, 1.875rem); font-weight: 700; }
+
+.wbp-admin-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.wbp-admin-summary-card { padding: 1.5rem; }
+.wbp-admin-summary-card > .wbp-admin-icon { width: 24px; height: 24px; }
+
+.wbp-admin-action {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 64px;
+  padding: 1rem 1.25rem;
+  color: var(--bs-body-color);
+}
+
+.wbp-admin-action:hover {
+  color: var(--wbp-accent);
+  background: var(--wbp-admin-active);
+}
+
+.wbp-admin-header a:focus-visible,
+.wbp-admin-workspace a:focus-visible,
+.wbp-admin-workspace button:focus-visible {
+  outline: 2px solid var(--wbp-accent);
+  outline-offset: 2px;
+}
+
+@media (min-width: 576px) {
+  .wbp-admin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 992px) {
+  .wbp-admin-workspace {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    min-height: calc(100vh - 4.8125rem);
+  }
+
+  .wbp-admin-workspace .wbp-content { padding: 2rem !important; }
+  .wbp-admin-sidebar-collapsed { grid-template-columns: minmax(0, 1fr); }
 }
