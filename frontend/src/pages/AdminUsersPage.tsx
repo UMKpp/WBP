@@ -1,4 +1,5 @@
 ﻿import { useState } from 'react'
+import { AdminUserForm, TeamForm } from '../components/AdminCreationForms'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AdminSearch, AdminTable } from '../components/AdminUi'
 import { PageHeading, Pagination } from '../components/BookingUi'
@@ -21,6 +22,7 @@ export function AdminUsersPage() {
   const [user, setUser] = useState<AdminUser>()
   const [team, setTeam] = useState<Team>()
   const [notice, setNotice] = useState('')
+  const [creating, setCreating] = useState<'user' | 'team'>()
   const client = useQueryClient()
   const people = useQuery({ queryKey: ['admin', 'users', page, search, role, teamId],
     queryFn: ({ signal }) => getAdminPage('users', { page, search, role, teamId }, signal) })
@@ -30,9 +32,17 @@ export function AdminUsersPage() {
 
   function updated(message: string) {
     setNotice(message)
+    setCreating(undefined)
     setUser(undefined)
     setTeam(undefined)
     refreshAdminData(client)
+  }
+
+  function openCreation(kind: 'user' | 'team') {
+    setUser(undefined)
+    setTeam(undefined)
+    setNotice('')
+    setCreating(kind)
   }
 
   return <>
@@ -44,7 +54,11 @@ export function AdminUsersPage() {
     {team && <ManagerAssignment key={team.id} team={team} close={() => setTeam(undefined)} updated={updated} />}
 
     <section className="mb-4" aria-label="User administration">
-      <h2 className="h5">Users</h2>
+      <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
+        <h2 className="h5 mb-0">Users</h2>
+        <button className="btn btn-primary" type="button" onClick={() => openCreation('user')}>Add user</button>
+      </div>
+      {creating === 'user' && <AdminUserForm close={() => setCreating(undefined)} onSaved={() => updated('User added.')} />}
       <div className="d-flex flex-wrap gap-2">
         <AdminSearch label="Search users" value={search} onChange={value => { setSearch(value); setPage(1) }} />
         <label className="form-label">Role
@@ -68,7 +82,7 @@ export function AdminUsersPage() {
             <td>{person.roles.join(', ') || 'No role'}</td>
             <td>{person.teamId ? teamOptions.data?.find(option => option.id === person.teamId)?.name ?? 'Team unavailable' : 'None'}</td>
             <td><button className="btn btn-sm btn-outline-primary" aria-label={`Manage ${person.fullName}`}
-              onClick={() => { setUser(person); setTeam(undefined); setNotice('') }}>Manage</button></td>
+              onClick={() => { setUser(person); setTeam(undefined); setCreating(undefined); setNotice('') }}>Manage</button></td>
           </tr>)}
         </AdminTable> : <EmptyState title="No matching users" />}
         <Pagination result={people.data} changePage={setPage} label="User pages" />
@@ -76,7 +90,11 @@ export function AdminUsersPage() {
     </section>
 
     <section aria-label="Team administration">
-      <h2 className="h5">Teams</h2>
+      <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
+        <h2 className="h5 mb-0">Teams</h2>
+        <button className="btn btn-primary" type="button" onClick={() => openCreation('team')}>Add team</button>
+      </div>
+      {creating === 'team' && <TeamForm close={() => setCreating(undefined)} onSaved={() => updated('Team added.')} />}
       <AdminSearch label="Search teams" value={teamSearch} onChange={value => { setTeamSearch(value); setTeamPage(1) }} />
       {teams.isPending && <LoadingState />}
       {teams.isError && <ErrorState message={errorMessage(teams.error)} retry={() => { void teams.refetch() }} />}
@@ -84,7 +102,7 @@ export function AdminUsersPage() {
         {teams.data.items.length ? <AdminTable headings={['Team', 'Manager assignment', 'Actions']} label="Teams">
           {teams.data.items.map(option => <tr key={option.id}><th scope="row">{option.name}</th>
             <td>{option.managerId ? 'Assigned' : 'Unassigned'}</td>
-            <td><button className="btn btn-sm btn-outline-primary" onClick={() => { setTeam(option); setUser(undefined); setNotice('') }}>
+            <td><button className="btn btn-sm btn-outline-primary" onClick={() => { setTeam(option); setUser(undefined); setCreating(undefined); setNotice('') }}>
               Manage manager<span className="visually-hidden"> for {option.name}</span>
             </button></td>
           </tr>)}
@@ -98,14 +116,13 @@ export function AdminUsersPage() {
 function UserAssignments({ user, teams, close, updated }: {
   user: AdminUser; teams: Team[]; close: () => void; updated: (message: string) => void
 }) {
-  const [role, setRole] = useState<Role | ''>(user.roles.length === 1 ? user.roles[0] : '')
+  const [role, setRole] = useState<Role>(user.roles[0] ?? 'Employee')
   const [teamId, setTeamId] = useState(user.teamId ?? '')
   const [confirmRole, setConfirmRole] = useState(false)
   const save = useMutation({
     mutationFn: (kind: 'role' | 'team') => {
       if (kind === 'team') return setUserTeam(user.id, teamId || null)
-      if (role) return setUserRole(user.id, role)
-      throw new Error('Choose a role.')
+      return setUserRole(user.id, role)
     },
     onSuccess: (_, kind) => updated(kind === 'role' ? 'Role updated.' : 'Team assignment updated.'),
   })
@@ -116,8 +133,8 @@ function UserAssignments({ user, teams, close, updated }: {
     <div className="mb-3">
       <label className="form-label" htmlFor="new-user-role">New role</label>
       <select autoFocus id="new-user-role" className="form-select mb-2" value={role} disabled={save.isPending}
-        onChange={event => { setRole(event.target.value as Role | ''); setConfirmRole(false); save.reset() }}>
-        <option value="">Choose a role</option>{roles.map(option => <option key={option}>{option}</option>)}
+        onChange={event => { setRole(event.target.value as Role); setConfirmRole(false); save.reset() }}>
+        {roles.map(option => <option key={option}>{option}</option>)}
       </select>
       {confirmRole ? <div className="border rounded p-3">
         <p>Change {user.fullName}'s role to {role}? Their current sessions will end.</p>
@@ -126,7 +143,7 @@ function UserAssignments({ user, teams, close, updated }: {
           <button className="btn btn-outline-secondary" disabled={save.isPending} onClick={() => setConfirmRole(false)}>Keep current role</button>
         </div>
       </div> : <button className="btn btn-outline-primary"
-        disabled={!role || save.isPending || (user.roles.length === 1 && user.roles[0] === role)}
+        disabled={save.isPending || (user.roles.length === 1 && user.roles[0] === role)}
         onClick={() => { save.reset(); setConfirmRole(true) }}>Review role change</button>}
     </div>
     <label className="form-label" htmlFor="new-user-team">New team</label>
