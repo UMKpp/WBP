@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from './WorkspaceIcon'
 import { useMutation } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -25,8 +26,8 @@ export function AdminUserForm({ close, onSaved }: FormActions) {
         registration={register('password')} error={errors.password?.message} />
       <FormField id="add-user-confirm-password" label="Confirm password" type="password" autoComplete="new-password"
         registration={register('confirmPassword')} error={errors.confirmPassword?.message} />
-      <button className="btn btn-primary me-2" disabled={save.isPending}>Save user</button>
-      <button className="btn btn-outline-secondary" type="button" disabled={save.isPending} onClick={close}>Cancel</button>
+      <button className="btn btn-primary me-2" disabled={save.isPending}><WorkspaceIcon name="save" /> Save user</button>
+      <button className="btn btn-outline-secondary" type="button" disabled={save.isPending} onClick={close}><WorkspaceIcon name="close" /> Cancel</button>
     </form>
   )
 }
@@ -44,8 +45,8 @@ export function TeamForm({ close, onSaved }: FormActions) {
     })}>
       {save.isError && <ErrorState message={errorMessage(save.error)} />}
       <FormField id="add-team-name" label="Team name" autoComplete="off" registration={register('name')} error={errors.name?.message} />
-      <button className="btn btn-primary me-2" disabled={save.isPending}>Save team</button>
-      <button className="btn btn-outline-secondary" type="button" disabled={save.isPending} onClick={close}>Cancel</button>
+      <button className="btn btn-primary me-2" disabled={save.isPending}><WorkspaceIcon name="save" /> Save team</button>
+      <button className="btn btn-outline-secondary" type="button" disabled={save.isPending} onClick={close}><WorkspaceIcon name="close" /> Cancel</button>
     </form>
   )
 }
