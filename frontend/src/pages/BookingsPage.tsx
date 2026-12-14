@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from '../components/WorkspaceIcon'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, NavLink } from 'react-router'
@@ -19,11 +20,11 @@ export function BookingsPage({ history = false }: { history?: boolean }) {
   return (
     <>
       <PageHeading title={history ? 'Booking history' : 'My bookings'}>
-        <Link className="btn btn-primary" to="/availability">Find a workspace</Link>
+        <Link className="btn btn-primary" to="/availability"><WorkspaceIcon name="search" /> Find a workspace</Link>
       </PageHeading>
       <nav className="nav nav-pills gap-2 mb-3" aria-label="Booking views">
         <NavLink end to="/bookings" className="nav-link">Ongoing and upcoming</NavLink>
-        <NavLink to="/bookings/history" className="nav-link">History</NavLink>
+        <NavLink to="/bookings/history" className="nav-link"><WorkspaceIcon name="history" /> History</NavLink>
       </nav>
       {history && (
         <div className="mb-3 wbp-input-width">
