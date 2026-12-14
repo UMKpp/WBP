@@ -45,7 +45,7 @@ export function AdminDashboardPage() {
           ))}
         </dl>
       )}
-      <nav aria-labelledby="admin-quick-actions">
+      <nav className="d-lg-none" aria-labelledby="admin-quick-actions">
         <h2 className="h5 fw-semibold mb-3" id="admin-quick-actions">Quick actions</h2>
         <div className="wbp-dashboard-grid">
           {quickActions.map(({ path, label, icon, create }) => (
