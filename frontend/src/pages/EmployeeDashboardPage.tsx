@@ -13,7 +13,7 @@ export function EmployeeDashboardPage() {
 
   return (
     <>
-      <PageHeading title="Employee dashboard" localTimes />
+      <PageHeading title="Employee dashboard" />
       <nav className="d-flex flex-wrap gap-2 mb-4" aria-label="Employee shortcuts">
         <Link className="btn btn-primary" to="/availability">Find a workspace</Link>
         <Link className="btn btn-outline-secondary" to="/bookings">My bookings</Link>
