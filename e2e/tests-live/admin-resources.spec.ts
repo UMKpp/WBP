@@ -7,7 +7,7 @@ const apiUrl = process.env.VITE_API_URL || 'https://localhost:7093'
 test('Admin creates, edits and deactivates a resource against the HTTPS backend', async ({ page, request }) => {
   test.skip(!password, 'Set WBP_TEST_ADMIN_PASSWORD to the seeded Admin password.')
   await page.goto('/login')
-  await page.getByLabel('Email address').fill('admin@wbp.example')
+  await page.getByLabel('Email address').fill('admin1@wbp.com')
   await page.getByLabel('Password', { exact: true }).fill(password!)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Admin dashboard' })).toBeVisible()
@@ -39,7 +39,7 @@ test('Admin creates, edits and deactivates a resource against the HTTPS backend'
   await expect(row.getByText('Inactive', { exact: true })).toBeVisible()
 
   const account = await request.post(`${apiUrl}/api/v1/auth/login`, {
-    headers: { 'X-WBP-CSRF': '1' }, data: { email: 'admin@wbp.example', password },
+    headers: { 'X-WBP-CSRF': '1' }, data: { email: 'admin1@wbp.com', password },
   })
   expect(account.status()).toBe(200)
   const { accessToken } = await account.json()
