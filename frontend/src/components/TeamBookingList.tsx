@@ -1,11 +1,12 @@
 ﻿import type { ReactNode } from 'react'
 import { StatusBadge } from './BookingUi'
-import { formatDateTime } from '../services/bookingDates'
+import { formatDate, formatDateTime } from '../services/bookingDates'
 import type { TeamBooking } from '../services/managerApi'
 
-export function TeamBookingList({ items, actions }: {
+export function TeamBookingList({ items, actions, dateOnly = false }: {
   items: TeamBooking[]
   actions?: (item: TeamBooking) => ReactNode
+  dateOnly?: boolean
 }) {
   return (
     <ul className="list-group list-group-flush">
@@ -14,9 +15,9 @@ export function TeamBookingList({ items, actions }: {
           <div className="d-flex flex-wrap align-items-start justify-content-between gap-2">
             <div className="text-break">
               <div className="fw-semibold">{item.booking.resourceName}</div>
-              <div>{item.fullName}</div>
+              {!dateOnly && <div>{item.fullName}</div>}
               <div className="small text-body-secondary">
-                {formatDateTime(item.booking.startTimeUtc)} to {formatDateTime(item.booking.endTimeUtc)}
+                {dateOnly ? formatDate(item.booking.startTimeUtc) : `${formatDateTime(item.booking.startTimeUtc)} to ${formatDateTime(item.booking.endTimeUtc)}`}
               </div>
             </div>
             <StatusBadge status={item.booking.status} />
