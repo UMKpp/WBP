@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from '../components/WorkspaceIcon'
 ﻿import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
@@ -89,9 +90,9 @@ export function BookingApprovalsPage() {
                 return (
                   <div className="d-flex flex-wrap gap-2 mt-2">
                     <button type="button" className="btn btn-sm btn-outline-primary" disabled={save.isPending}
-                      onClick={() => choose(item.booking.id, 1)}>Approve</button>
+                      onClick={() => choose(item.booking.id, 1)}><WorkspaceIcon name="approved" /> Approve</button>
                     <button type="button" className="btn btn-sm btn-outline-danger" disabled={save.isPending}
-                      onClick={() => choose(item.booking.id, 2)}>Reject</button>
+                      onClick={() => choose(item.booking.id, 2)}><WorkspaceIcon name="rejected" /> Reject</button>
                   </div>
                 )
               }} />
