@@ -78,10 +78,10 @@ To create the four demo Identity accounts, set the following keys in API user se
 
 | User secrets key | Environment variable | Username |
 | --- | --- | --- |
-| `DemoUsers:Admin:Password` | `DemoUsers__Admin__Password` | `admin@wbp.example` |
-| `DemoUsers:Manager:Password` | `DemoUsers__Manager__Password` | `manager@wbp.example` |
-| `DemoUsers:Employee1:Password` | `DemoUsers__Employee1__Password` | `employee1@wbp.example` |
-| `DemoUsers:Employee2:Password` | `DemoUsers__Employee2__Password` | `employee2@wbp.example` |
+| `DemoUsers:Admin:Password` | `DemoUsers__Admin__Password` | `admin1@wbp.com` |
+| `DemoUsers:Manager:Password` | `DemoUsers__Manager__Password` | `man111@wbp.com` |
+| `DemoUsers:Employee1:Password` | `DemoUsers__Employee1__Password` | `emp1@wbp.com` |
+| `DemoUsers:Employee2:Password` | `DemoUsers__Employee2__Password` | `emp2@wbp.com` |
 
 Run the seed command from the repository root. The HTTP launch profile sets the Development environment.
 
@@ -89,7 +89,7 @@ Run the seed command from the repository root. The HTTP launch profile sets the 
 dotnet run --project backend/src/WBP.API --launch-profile http -- --seed-demo
 ```
 
-The command applies pending migrations, creates missing demo accounts and role assignments in one transaction, and exits. Existing account passwords and policy settings are preserved on reruns.
+The command applies pending migrations and creates or updates the four demo accounts in one transaction. It keeps the existing demo IDs, updates names and emails, and uses Identity to reset a demo password when it differs from configuration. It stops if another account owns a target email or username, or if an existing team or role assignment conflicts.
 
 ### Check or recover local demo accounts
 
@@ -115,10 +115,10 @@ try {
 }
 ```
 
-If the demo users are missing, run the seed command. If they already exist and their passwords need to change, run the reset command instead. It uses Identity password resets, clears demo-account lockouts, and revokes their existing refresh sessions. The reset changes all four demo passwords together and preserves the accounts, roles, and team assignments. Run the check again, then restart the API and sign in.
+Run the seed command to create or update the demo profiles, passwords and Development team assignment. Use the reset command for an explicit password reset after the profiles have been seeded. It uses Identity password resets, clears demo-account lockouts, and revokes their existing refresh sessions. The reset changes all four demo passwords together and preserves the accounts, roles, and team assignments. Run the check again, then restart the API and sign in.
 
 ```powershell
-# Create missing demo users
+# Create or update the four demo accounts
 dotnet run --project backend/src/WBP.API --launch-profile https -- --seed-demo
 # Use this only when resetting existing accounts
 dotnet run --project backend/src/WBP.API --launch-profile https -- --reset-demo-passwords
@@ -269,9 +269,9 @@ Phase 6.2 adds no setup beyond the [frontend HTTPS configuration](#frontend-auth
 
 ## Manager booking screens
 
-Open **Team workspace** for pending requests and upcoming approved bookings, **Team bookings** for the paginated team list, or **Booking approvals** to decide a request. Managers can continue using **My workspace** for their personal bookings. The backend authorizes decisions using the current team assignment and booking status.
+Open **Team workspace** for pending requests and upcoming approved bookings, **Team bookings** for the paginated team list, or **Booking approvals** to decide a request. Managers can continue using **Employee dashboard** for their personal bookings. The backend authorizes decisions using the current team assignment and booking status.
 
-An administrator must assign the Manager account to the team and set it as that team's manager. The development demo seed assigns `manager@wbp.example` to manage Development, which includes `employee1@wbp.example`. The team list cannot distinguish a missing assignment from an assigned team with no bookings, so empty screens point users to the administrator when needed.
+An administrator must assign the Manager account to the team and set it as that team's manager. The development demo seed assigns `man111@wbp.com` to manage Development, which includes `emp1@wbp.com` and `emp2@wbp.com`. The team list cannot distinguish a missing assignment from an assigned team with no bookings, so empty screens point users to the administrator when needed.
 
 The manager frontend uses the existing HTTPS setup. To include the manager workflow in `npm.cmd --prefix e2e run test:live`, supply the seeded account passwords as `WBP_TEST_MANAGER_PASSWORD` and `WBP_TEST_EMPLOYEE_PASSWORD` in the test terminal. Use an isolated or development database with the demo team and Lotus meeting room. If Node needs the development certificate to make API fixture requests, set `NODE_EXTRA_CA_CERTS` to the absolute path of `frontend/secrets/localhost.pem`. The browser must trust the localhost certificate.
 
