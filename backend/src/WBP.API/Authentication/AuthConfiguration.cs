@@ -29,9 +29,14 @@ internal static class AuthConfiguration
         {
             options.User.RequireUniqueEmail = true;
             options.Password.RequiredLength = 8;
+            options.Password.RequireUppercase = true;
+            options.Password.RequireLowercase = true;
+            options.Password.RequireDigit = true;
+            options.Password.RequireNonAlphanumeric = true;
             options.ClaimsIdentity.UserIdClaimType = JwtRegisteredClaimNames.Sub;
         })
             .AddRoles<IdentityRole<Guid>>()
+            .AddPasswordValidator<MaximumPasswordLengthValidator>()
             .AddSignInManager()
             .AddEntityFrameworkStores<ApplicationDbContext>();
 
