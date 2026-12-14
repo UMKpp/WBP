@@ -243,3 +243,15 @@
   .wbp-dashboard-workspace .wbp-content { padding: 2rem !important; }
   .wbp-dashboard-sidebar-collapsed { grid-template-columns: minmax(0, 1fr); }
 }
+
+.wbp-room-guide > summary { cursor: pointer; color: var(--wbp-accent-dark); }
+.wbp-room-option { color: var(--bs-body-color); }
+.wbp-room-option .wbp-icon { color: var(--wbp-accent-dark); }
+.wbp-room-option:hover, .wbp-room-option.is-selected {
+  background: #e8edf5;
+  border-color: var(--wbp-accent);
+}
+.wbp-room-guide :is(summary, button):focus-visible {
+  outline: 2px solid var(--wbp-accent);
+  outline-offset: 2px;
+}
