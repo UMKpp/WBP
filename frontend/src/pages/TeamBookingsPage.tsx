@@ -27,7 +27,7 @@ export function TeamBookingsPage() {
 
   return (
     <>
-      <PageHeading title="Team bookings" localTimes>
+      <PageHeading title="Team bookings">
         <Link to="/manager/approvals" className="btn btn-outline-primary">Review approvals</Link>
       </PageHeading>
       <div className="mb-3 wbp-input-width">
