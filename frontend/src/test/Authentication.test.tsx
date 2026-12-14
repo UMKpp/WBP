@@ -17,7 +17,7 @@ function json(body: unknown, status = 200) {
 
 function token(role: Role, name = 'first') {
   const exp = Math.floor(Date.now() / 1000) + 900
-  return { accessToken: `header.${btoa(JSON.stringify({ role, sub: 'test-user', exp }))}.${name}`, expiresInSeconds: 900 }
+  return { accessToken: `header.${btoa(JSON.stringify({ role, name: 'Test Employee', sub: 'test-user', exp }))}.${name}`, expiresInSeconds: 900 }
 }
 
 function routePath(input: RequestInfo | URL) {
@@ -65,6 +65,8 @@ test('successful login uses the refresh cookie contract and opens the employee d
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 
   expect(await screen.findByRole('heading', { name: 'Employee dashboard' })).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Hello Test' })).toHaveAttribute('href', '/account/password')
+  expect(screen.getByRole('link', { name: 'WBP dashboard' })).toHaveAttribute('href', '/dashboard/employee')
   const login = fetchApi.mock.calls.find(([path]) => routePath(path).endsWith('/login'))
   expect(login?.[1]?.credentials).toBe('include')
   expect(new Headers(login?.[1]?.headers).get('X-WBP-CSRF')).toBe('1')
