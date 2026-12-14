@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from '../components/WorkspaceIcon'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PageHeading, Pagination } from '../components/BookingUi'
@@ -48,7 +49,7 @@ export function NotificationsPage() {
                   <p className="small text-body-secondary mt-1 mb-2">{formatDateTime(notification.createdAtUtc)}</p>
                   <div className="d-flex flex-wrap align-items-center gap-2">
                     {!notification.isRead && <button className="btn btn-sm btn-outline-secondary" type="button"
-                      disabled={mark.isPending} onClick={() => mark.mutate(notification.id)}>Mark as read</button>}
+                      disabled={mark.isPending} onClick={() => mark.mutate(notification.id)}><WorkspaceIcon name="approved" /> Mark as read</button>}
                   </div>
                 </li>
               ))}
