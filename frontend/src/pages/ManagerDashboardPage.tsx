@@ -29,10 +29,10 @@ export function ManagerDashboardPage() {
       )}
       <div className="row g-3">
         {([{
-          title: 'Pending approval requests', query: pending, items: pending.data?.filter(item => item.userId !== managerId),
+          dateOnly: false, title: 'Pending approval requests', query: pending, items: pending.data?.filter(item => item.userId !== managerId),
           empty: 'No pending requests to review.', path: '/manager/approvals', link: 'View approval queue',
         }, {
-          title: 'Upcoming approved team bookings', query: upcoming, items: upcoming.data,
+          dateOnly: true, title: 'Upcoming approved team bookings', query: upcoming, items: upcoming.data,
           empty: 'No upcoming approved team bookings.', path: '/manager/bookings?status=2', link: 'View approved bookings',
         }]).map(section => (
           <section className="col-12 col-xl-6" key={section.title}>
@@ -46,7 +46,7 @@ export function ManagerDashboardPage() {
                 <>
                   <p className="text-body-secondary mb-1"><strong>{section.items.length}</strong> total</p>
                   {section.items.length
-                    ? <TeamBookingList items={section.items.slice(0, 5)} />
+                    ? <TeamBookingList items={section.items.slice(0, 5)} dateOnly={section.dateOnly} />
                     : <EmptyState title={section.empty} />}
                   <Link to={section.path} className="d-inline-block mt-2">{section.link}</Link>
                 </>
