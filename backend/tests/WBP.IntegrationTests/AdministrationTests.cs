@@ -19,7 +19,7 @@ public class AdministrationTests
 {
     private const string Api = "/api/v1";
     private readonly AuthTestHost host = new();
-    private readonly string password = $"Aa1!{Guid.NewGuid():N}";
+    private readonly string password = $"Aa1!{Guid.NewGuid():N}"[..12];
     private HttpClient client = null!;
 
     [TestInitialize]
