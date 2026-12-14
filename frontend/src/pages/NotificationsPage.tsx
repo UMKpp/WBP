@@ -24,7 +24,7 @@ export function NotificationsPage() {
 
   return (
     <>
-      <PageHeading title="Notifications" localTimes />
+      <PageHeading title="Notifications" />
       <div className="form-check mb-3">
         <input className="form-check-input" id="unread-only" type="checkbox" checked={unreadOnly}
           onChange={event => { setUnreadOnly(event.target.checked); setPage(1) }} />
