@@ -90,9 +90,9 @@ test('registration sends only account fields and directs the user to sign in', a
 })
 
 test.each([
-  ['Aa1!bcd', false], ['Aa1!bcdefghij', false], ['aa1!bcde', false],
-  ['AA1!BCDE', false], ['Aaa!bcde', false], ['Aa1abcde', false],
-  ['Aa1!bcde', true], ['Aa1!bcdefghi', true],
+  ['Aa1!bcde', false], ['Aa1!bcdefghij', true], ['aa1!bcdef', false],
+  ['AA1!BCDEF', false], ['Aaa!bcdef', false], ['Aa1abcdef', false],
+  ['Aa1!bcdef', true],
 ])('registration and password change enforce the same rules for %s', (newPassword, isValid) => {
   expect(registrationSchema.safeParse({
     fullName: 'Test Employee', email, password: newPassword, confirmPassword: newPassword,
@@ -107,6 +107,9 @@ test('change password updates feedback as requirements are met and rejects misma
   renderRoute('/account/password')
   const newPassword = await screen.findByLabelText('New password', { exact: true })
   fireEvent.change(newPassword, { target: { value: 'Aa1bcdef' } })
+  expect(screen.getByText('Use more than 8 characters.')).toHaveClass('text-secondary-emphasis')
+  fireEvent.change(newPassword, { target: { value: 'Aa1bcdefg' } })
+  expect(screen.getByText('Use more than 8 characters.')).toHaveClass('text-success-emphasis')
   expect(screen.getByText('Password strength: Strong')).toBeVisible()
   expect(screen.getByText('Include a special character.')).toBeVisible()
   expect(screen.queryByText(/Your password is strong enough/)).toBeNull()
@@ -115,8 +118,8 @@ test('change password updates feedback as requirements are met and rejects misma
   expect(screen.getByText(/Your password is strong enough/)).toBeVisible()
   expect(screen.queryByText('Include a special character.')).toBeNull()
 
-  fireEvent.change(newPassword, { target: { value: 'Aa1!bcdefghij' } })
-  expect(screen.getByText('Use 8 to 12 characters.')).toBeVisible()
+  fireEvent.change(newPassword, { target: { value: 'Aa1!bcde' } })
+  expect(screen.getByText('Use more than 8 characters.')).toBeVisible()
   expect(screen.queryByText(/Your password is strong enough/)).toBeNull()
 
   fireEvent.change(newPassword, { target: { value: password } })
