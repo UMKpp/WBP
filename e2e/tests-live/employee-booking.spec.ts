@@ -16,7 +16,7 @@ test('employee searches, books, handles a recurring conflict, edits and cancels 
   await page.getByLabel('Email address').fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Employee dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
 
   async function findDesk() {
     await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('link', { name: 'Find a workspace' }).click()
