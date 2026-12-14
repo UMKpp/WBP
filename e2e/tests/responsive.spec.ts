@@ -22,7 +22,7 @@ for (const width of [375, 390, 768, 1024, 1440]) {
 
     await page.goto('/')
     await expectPage('Workspace Booking Platform')
-    await page.getByRole('link', { name: 'Create an account' }).click()
+    await page.getByRole('link', { name: 'Create new account' }).click()
     await expectPage('Create an account')
     await page.getByRole('link', { name: 'Sign in', exact: true }).last().click()
     await expectPage('Sign in')
