@@ -47,8 +47,44 @@
   border-radius: .75rem;
 }
 
-.wbp-home-summary, .wbp-role { background: #edf2fa; }
-.wbp-role { color: var(--wbp-accent-dark); padding: .3rem .65rem; border-radius: .4rem; font-size: .85rem; }
+.wbp-public-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.wbp-public-layout .wbp-mark {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  background: var(--wbp-accent-dark);
+  font-weight: 700;
+}
+
+.wbp-public-content {
+  flex: 1;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.wbp-public-home { background-image: url('./assets/images/img1.webp'); }
+.wbp-public-login { background-image: url('./assets/images/img2.webp'); }
+.wbp-public-register { background-image: url('./assets/images/img3.webp'); }
+
+.wbp-public-home .wbp-panel,
+.wbp-public-login .wbp-panel,
+.wbp-public-register .wbp-panel {
+  background: rgb(255 255 255 / 60%);
+  border-color: rgb(255 255 255 / 65%);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.wbp-public-content .text-body-secondary,
+.wbp-public-content .form-text { color: var(--bs-body-color) !important; }
+.wbp-home-summary { background: rgb(255 255 255 / 60%); }
+.wbp-role { background: #edf2fa; color: var(--wbp-accent-dark); padding: .3rem .65rem; border-radius: .4rem; font-size: .85rem; }
 .wbp-auth-panel { max-width: 32rem; }
 .wbp-auth-panel .form-control { background: #fff; min-height: 44px; }
 .wbp-auth-panel form .btn { min-height: 44px; }
