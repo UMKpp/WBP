@@ -14,7 +14,7 @@ import { errorMessage } from '../services/apiClient'
 import type { CatalogItem } from '../types/bookings'
 
 const resourceTypes = [{ value: '1', label: 'Room' }, { value: '2', label: 'Desk' }]
-const initialFilters = { search: '', officeId: '', floorId: '', type: '', isActive: '', minimumCapacity: '', amenityId: '' }
+const initialFilters = { search: '', officeId: '', floorId: '', type: '1', isActive: 'true', minimumCapacity: '', amenityId: '' }
 
 export function AdminResourcesPage() {
   const client = useQueryClient()
@@ -49,8 +49,8 @@ export function AdminResourcesPage() {
   const options = [
     { key: 'officeId', label: 'Office', all: 'All offices', values: (offices.data ?? []).map(office => ({ value: office.id, label: office.name })) },
     { key: 'floorId', label: 'Floor', all: 'All floors', values: floorOptions.filter(floor => selectedFloors?.includes(floor.value)) },
-    { key: 'type', label: 'Resource type', all: 'Rooms and desks', values: resourceTypes },
-    { key: 'isActive', label: 'Active status', all: 'Active and inactive', values: [{ value: 'true', label: 'Active' }, { value: 'false', label: 'Inactive' }] },
+    { key: 'type', label: 'Resource type', all: null, values: resourceTypes },
+    { key: 'isActive', label: 'Active status', all: null, values: [{ value: 'true', label: 'Active' }, { value: 'false', label: 'Inactive' }] },
     { key: 'amenityId', label: 'Amenity', all: 'Any amenity', values: (amenities.data ?? []).map(amenity => ({ value: amenity.id, label: amenity.name })) },
   ] as const
 
@@ -74,7 +74,7 @@ export function AdminResourcesPage() {
       {options.map(option => <div key={option.key} className="col-12 col-sm-6 col-xl-4">
         <label className="form-label d-block">{option.label}
           <select className="form-select" value={filters[option.key]} onChange={event => filter(option.key, event.target.value)}>
-            <option value="">{option.all}</option>
+            {option.all && <option value="">{option.all}</option>}
             {option.values.map(value => <option key={value.value} value={value.value}>{value.label}</option>)}
           </select>
         </label>
@@ -125,7 +125,7 @@ function ResourceForm({ resource, floors, amenities, onSaved, onCancel }: {
   type Fields = z.infer<typeof resourceSchema>
   const { register, handleSubmit, setError, formState: { errors } } = useForm<Fields>({ defaultValues: {
     name: resource?.name ?? '', type: resource?.type === 2 ? '2' : '1', capacity: String(resource?.capacity ?? 1),
-    floorId: resource?.floorId ?? '', amenityIds: resource?.amenities.map(amenity => amenity.id) ?? [], isActive: resource?.isActive ?? true,
+    floorId: resource?.floorId ?? floors[0]?.value ?? '', amenityIds: resource?.amenities.map(amenity => amenity.id) ?? [], isActive: resource?.isActive ?? true,
   } })
   const save = useMutation({ mutationFn: (fields: Fields) => saveAdminRecord('resources', resource?.id,
     { ...fields, type: Number(fields.type), capacity: Number(fields.capacity) }), onSuccess: onSaved })
@@ -139,7 +139,7 @@ function ResourceForm({ resource, floors, amenities, onSaved, onCancel }: {
     <AdminField id="resource-type" label="Resource type" registration={register('type')} options={resourceTypes} error={errors.type?.message} />
     <AdminField id="resource-capacity" label="Capacity" type="number" registration={register('capacity')} error={errors.capacity?.message} />
     <AdminField id="resource-floor" label="Floor" registration={register('floorId')} error={errors.floorId?.message}
-      options={[{ value: '', label: 'Choose a floor' }, ...floors]} />
+      options={floors} />
     <fieldset className="mb-3">
       <legend className="h6">Amenities</legend>
       {amenities.length === 0 && <p className="small">No amenities are configured.</p>}
