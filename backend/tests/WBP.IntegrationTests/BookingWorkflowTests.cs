@@ -28,7 +28,7 @@ public class BookingWorkflowTests
     private const string ReportsPath = "/api/v1/admin/reports";
     private readonly AuthTestHost host = new();
     private readonly DateTime tomorrowUtc = DateTime.UtcNow.Date.AddDays(1);
-    private readonly string password = $"Aa1!{Guid.NewGuid():N}";
+    private readonly string password = $"Aa1!{Guid.NewGuid():N}"[..12];
     private HttpClient client = null!;
 
     [TestInitialize]
