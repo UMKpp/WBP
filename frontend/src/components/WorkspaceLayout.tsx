@@ -5,15 +5,15 @@ import { signOut } from '../auth/session'
 import { useAuth } from '../hooks/useAuth'
 import { errorMessage } from '../services/apiClient'
 import type { Role } from '../types/auth'
-import { AdminIcon } from './AdminIcon'
+import { WorkspaceIcon, type WorkspaceIconName } from './WorkspaceIcon'
 import { AdminNavigation } from './AdminNavigation'
 import { Brand } from './PublicLayout'
 import { ErrorState } from './States'
 
-const dashboardLinks: { role: Role; label: string; path: string }[] = [
-  { role: 'Employee', label: 'Employee dashboard', path: '/dashboard/employee' },
-  { role: 'Manager', label: 'Team workspace', path: '/dashboard/manager' },
-  { role: 'Admin', label: 'Administration', path: '/dashboard/admin' },
+const dashboardLinks: { role: Role; label: string; path: string; icon: WorkspaceIconName }[] = [
+  { role: 'Employee', label: 'Dashboard', path: '/dashboard/employee', icon: 'dashboard' },
+  { role: 'Manager', label: 'Team workspace', path: '/dashboard/manager', icon: 'users' },
+  { role: 'Admin', label: 'Administration', path: '/dashboard/admin', icon: 'dashboard' },
 ]
 
 export function WorkspaceLayout() {
@@ -27,6 +27,7 @@ export function WorkspaceLayout() {
 
   const user = auth.user
   const isAdmin = user.roles.includes('Admin')
+  const useDashboardTheme = isAdmin || !canAccess(user, 'Manager')
   const firstName = user.fullName?.trim().split(/\s+/)[0]
 
   async function logout() {
@@ -45,62 +46,63 @@ export function WorkspaceLayout() {
   return (
     <>
       <a href="#workspace-content" className="visually-hidden-focusable position-absolute p-2 bg-white">Skip to content</a>
-      <header className={`wbp-header navbar border-bottom bg-white px-3 px-md-4 py-3 ${isAdmin ? 'wbp-admin-header' : ''}`}>
+      <header className={`wbp-header navbar border-bottom bg-white px-3 px-md-4 py-3 ${useDashboardTheme ? 'wbp-dashboard-header' : ''}`}>
         <div className="container-fluid px-0 gap-2">
           <div className="d-flex align-items-center gap-2">
             <button type="button" className="navbar-toggler d-lg-none" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
               aria-controls="workspace-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
-              <span className="navbar-toggler-icon" />
+              <WorkspaceIcon name="menu" />
             </button>
-            {isAdmin && (
+            {useDashboardTheme && (
               <button type="button" className="navbar-toggler d-none d-lg-inline-flex"
                 aria-label={desktopMenuOpen ? 'Close navigation' : 'Open navigation'}
                 aria-controls="workspace-navigation" aria-expanded={desktopMenuOpen}
                 onClick={() => setDesktopMenuOpen(!desktopMenuOpen)}>
-                <span className="navbar-toggler-icon" />
+                <WorkspaceIcon name="menu" />
               </button>
             )}
             <Brand />
           </div>
-          <Link className={isAdmin ? 'wbp-admin-greeting text-break text-decoration-none' : 'btn btn-outline-primary text-break'}
+          <Link className={useDashboardTheme ? 'wbp-dashboard-greeting text-break text-decoration-none' : 'btn btn-outline-primary text-break'}
             to="/account/password" onClick={() => setMenuOpen(false)}>
-            {isAdmin && <AdminIcon name="profile" />}
-            {firstName ? `Hello ${firstName}` : 'Account settings'}
+            <WorkspaceIcon name="profile" />
+            {firstName ? `Hello ${firstName}!` : 'Hello'}
           </Link>
         </div>
       </header>
 
-      <div className={`wbp-workspace ${isAdmin ? 'wbp-admin-workspace' : ''} ${isAdmin && !desktopMenuOpen ? 'wbp-admin-sidebar-collapsed' : ''}`}>
-        <aside id="workspace-navigation" className={`wbp-sidebar bg-white ${menuOpen ? 'd-block' : 'd-none'} ${!isAdmin || desktopMenuOpen ? 'd-lg-block' : 'd-lg-none'}`}>
+      <div className={`wbp-workspace ${useDashboardTheme ? 'wbp-dashboard-workspace' : ''} ${useDashboardTheme && !desktopMenuOpen ? 'wbp-dashboard-sidebar-collapsed' : ''}`}>
+        <aside id="workspace-navigation" className={`wbp-sidebar bg-white ${menuOpen ? 'd-block' : 'd-none'} ${!useDashboardTheme || desktopMenuOpen ? 'd-lg-block' : 'd-lg-none'}`}>
           <nav className="nav nav-pills flex-column gap-1 p-3 h-100" aria-label="Workspace navigation"
             onKeyDown={event => { if (event.key === 'Escape') setMenuOpen(false) }}>
             {isAdmin ? <AdminNavigation onNavigate={() => setMenuOpen(false)} /> : <>
               {dashboardLinks.filter(link => canAccess(user, link.role)).map(link => (
                 <NavLink key={link.path} to={link.path} className="nav-link" onClick={() => setMenuOpen(false)}>
-                  {link.label}
+                  <WorkspaceIcon name={link.icon} /> {link.label}
                 </NavLink>
               ))}
               {canAccess(user, 'Manager') && (
                 <>
-                  <NavLink to="/manager/bookings" className="nav-link" onClick={() => setMenuOpen(false)}>Team bookings</NavLink>
-                  <NavLink to="/manager/approvals" className="nav-link" onClick={() => setMenuOpen(false)}>Booking approvals</NavLink>
+                  <NavLink to="/manager/bookings" className="nav-link" onClick={() => setMenuOpen(false)}><WorkspaceIcon name="users" /> Team bookings</NavLink>
+                  <NavLink to="/manager/approvals" className="nav-link" onClick={() => setMenuOpen(false)}><WorkspaceIcon name="approved" /> Booking approvals</NavLink>
                 </>
               )}
               {canAccess(user, 'Employee') && (
                 <>
-                  <NavLink to="/availability" className="nav-link" onClick={() => setMenuOpen(false)}>Find a workspace</NavLink>
-                  <NavLink to="/bookings" className="nav-link" onClick={() => setMenuOpen(false)}>My bookings</NavLink>
-                  <NavLink to="/calendar" className="nav-link" onClick={() => setMenuOpen(false)}>Booking calendar</NavLink>
-                  <NavLink to="/notifications" className="nav-link" onClick={() => setMenuOpen(false)}>Notifications</NavLink>
+                  <NavLink to="/availability" className="nav-link" onClick={() => setMenuOpen(false)}><WorkspaceIcon name="search" /> Find a workspace</NavLink>
+                  <NavLink to="/bookings" className="nav-link" onClick={() => setMenuOpen(false)}><WorkspaceIcon name="booking" /> My bookings</NavLink>
+                  <NavLink to="/calendar" className="nav-link" onClick={() => setMenuOpen(false)}><WorkspaceIcon name="calendar" /> Booking calendar</NavLink>
+                  <NavLink to="/notifications" className="nav-link" onClick={() => setMenuOpen(false)}><WorkspaceIcon name="notifications" /> Notifications</NavLink>
                 </>
               )}
             </>}
-            <div className={isAdmin ? "wbp-admin-logout mt-auto pt-3" : "mt-auto pt-3"}>
+            <div className={useDashboardTheme ? "wbp-dashboard-logout mt-auto pt-3" : "mt-auto pt-3"}>
               <button className="btn nav-link w-100 text-start" type="button" disabled={signingOut}
                 onClick={() => { void logout() }}>
-                {isAdmin ? <AdminIcon name="logout" /> : <span className="me-2" aria-hidden="true">&#8677;</span>}
+                <WorkspaceIcon name="logout" />
                 {signingOut ? 'Logging out…' : 'Log out'}
               </button>
+              <p className="wbp-icon-credit mb-0">Uicons by <a href="https://www.flaticon.com/uicons">Flaticon</a></p>
             </div>
           </nav>
         </aside>
