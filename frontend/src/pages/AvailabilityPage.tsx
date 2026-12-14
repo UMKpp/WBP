@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from '../components/WorkspaceIcon'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
@@ -131,7 +132,7 @@ export function AvailabilityPage() {
               </div>
             </fieldset>
           )}
-          <button className="btn btn-primary mt-4" type="submit" disabled={availability.isFetching}>Search availability</button>
+          <button className="btn btn-primary mt-4" type="submit" disabled={availability.isFetching}><WorkspaceIcon name="search" /> Search availability</button>
         </form>
       )}
       {filters && availability.isFetching && <LoadingState message="Checking availability..." />}
@@ -158,7 +159,7 @@ export function AvailabilityPage() {
                         {slot.isAvailable ? 'Available' : 'Unavailable'}
                       </span>
                       <span>{formatTime(slot.startTimeUtc)} to {formatTime(slot.endTimeUtc)}</span>
-                      {link && <Link className="btn btn-sm btn-outline-primary ms-sm-auto" to={link}>Book {resource.name}</Link>}
+                      {link && <Link className="btn btn-sm btn-outline-primary ms-sm-auto" to={link}><WorkspaceIcon name="booking" /> Book {resource.name}</Link>}
                     </li>
                   )
                 })}
