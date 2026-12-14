@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router'
-import { AdminIcon } from './AdminIcon'
+import { WorkspaceIcon } from './WorkspaceIcon'
 
 const sections = [
   { label: 'Workspace', links: [
@@ -19,14 +19,14 @@ export function AdminNavigation({ onNavigate }: { onNavigate: () => void }) {
   return (
     <>
       <NavLink to="/dashboard/admin" end className="nav-link" onClick={onNavigate}>
-        <AdminIcon name="dashboard" /> Dashboard
+        <WorkspaceIcon name="dashboard" /> Dashboard
       </NavLink>
       {sections.map(section => (
         <div key={section.label} className="d-grid gap-1 mt-3">
           <h2 className="wbp-admin-nav-heading mb-1">{section.label}</h2>
           {section.links.map(link => (
             <NavLink key={link.path} to={link.path} className="nav-link" onClick={onNavigate}>
-              <AdminIcon name={link.icon} /> {link.label}
+              <WorkspaceIcon name={link.icon} /> {link.label}
             </NavLink>
           ))}
         </div>
