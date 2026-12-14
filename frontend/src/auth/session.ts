@@ -16,6 +16,7 @@ interface Session {
 const roles = z.enum(['Employee', 'Manager', 'Admin'])
 const tokenClaims = z.object({
   sub: z.string().min(1),
+  name: z.string().optional(),
   role: z.union([z.string(), z.array(z.string())]).optional(),
   exp: z.number(),
 })
@@ -75,7 +76,8 @@ function scheduleRefresh(delayMs: number) {
 function acceptSession(response: AccessTokenResponse): Session {
   try {
     const encoded = response.accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
-    const claims = tokenClaims.parse(JSON.parse(atob(encoded)))
+    const payload = Uint8Array.from(atob(encoded), character => character.charCodeAt(0))
+    const claims = tokenClaims.parse(JSON.parse(new TextDecoder().decode(payload)))
     const roleClaims = typeof claims.role === 'string' ? [claims.role] : claims.role ?? []
     const userRoles = roleClaims.flatMap(role => {
       const parsed = roles.safeParse(role)
@@ -83,7 +85,7 @@ function acceptSession(response: AccessTokenResponse): Session {
     })
     const expiresAt = Math.min(claims.exp * 1000, Date.now() + response.expiresInSeconds * 1000)
     if (!userRoles.length || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) throw new Error()
-    session = { accessToken: response.accessToken, expiresAt, user: { id: claims.sub, roles: userRoles } }
+    session = { accessToken: response.accessToken, expiresAt, user: { id: claims.sub, roles: userRoles, fullName: claims.name } }
     publish({ status: 'authenticated', user: session.user })
     scheduleRefresh(Math.max(1000, expiresAt - Date.now() - 30_000))
     return session
