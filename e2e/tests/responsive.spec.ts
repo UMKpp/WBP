@@ -54,7 +54,7 @@ for (const width of [375, 390, 768, 1024, 1440]) {
     await expect(page.getByText(/Local time/)).toHaveCount(0)
     await page.getByRole('link', { name: 'WBP dashboard' }).click()
     await expectPage('Admin dashboard')
-    await page.getByRole('link', { name: 'Hello Layout' }).click()
+    await page.getByRole('link', { name: 'Hello Layout!' }).click()
     await expectPage('Change password')
     await expect(page.getByRole('button', { name: 'Save password' })).toBeVisible()
     await page.evaluate(() => {
