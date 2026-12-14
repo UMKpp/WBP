@@ -16,7 +16,7 @@ export function CalendarPage() {
 
   return (
     <>
-      <PageHeading title="Booking calendar" localTimes />
+      <PageHeading title="Booking calendar" />
       <div className="d-flex flex-wrap align-items-end gap-2 mb-4">
         <button className="btn btn-outline-secondary" type="button" onClick={() => setDate(nextLocalDate(date, -1))}>Previous day</button>
         <div className="wbp-input-width">
