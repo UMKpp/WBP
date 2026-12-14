@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from '../components/WorkspaceIcon'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
@@ -35,7 +36,7 @@ export function NewBookingPage() {
   })
 
   if (!resourceId) {
-    return <EmptyState title="Select a workspace first"><Link to="/availability">Search availability</Link></EmptyState>
+    return <EmptyState title="Select a workspace first"><Link to="/availability"><WorkspaceIcon name="search" /> Search availability</Link></EmptyState>
   }
   if (resource.isPending) return <LoadingState message="Loading workspace..." />
   if (resource.isError) {
@@ -168,7 +169,7 @@ function BookingForm({ booking, resources, initial }: { booking?: Booking; resou
         )}
         <div className="d-flex flex-wrap gap-2">
           <button className="btn btn-primary" type="submit" disabled={save.isPending}>
-            {save.isPending ? 'Saving...' : booking ? 'Save changes' : 'Confirm booking'}
+            <WorkspaceIcon name={booking ? "save" : "booking"} /> {save.isPending ? 'Saving...' : booking ? 'Save changes' : 'Confirm booking'}
           </button>
           <Link className="btn btn-outline-secondary" to={booking ? `/bookings/${booking.id}` : '/availability'}>Back</Link>
         </div>
