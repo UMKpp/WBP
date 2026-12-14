@@ -72,7 +72,7 @@ export function AvailabilityPage() {
 
   return (
     <>
-      <PageHeading title="Find a workspace" localTimes />
+      <PageHeading title="Find a workspace" />
       {(offices.isPending || amenities.isPending) && <LoadingState message="Loading search filters..." />}
       {(offices.isError || amenities.isError) && (
         <ErrorState message={errorMessage(offices.error ?? amenities.error)}
