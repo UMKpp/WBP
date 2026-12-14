@@ -30,7 +30,7 @@ export function EmployeeDashboardPage() {
             <h2 className="h5 fw-semibold" id="upcoming-bookings-heading">Upcoming bookings</h2>
             {bookings.length ? (
               <>
-                <BookingList bookings={bookings.slice(0, 5)} />
+                <BookingList bookings={bookings.slice(0, 5)} dateOnly />
                 {bookings.length > 5 && <Link to="/bookings">View all bookings</Link>}
               </>
             ) : <p className="wbp-dashboard-muted mb-0">No upcoming bookings.</p>}
