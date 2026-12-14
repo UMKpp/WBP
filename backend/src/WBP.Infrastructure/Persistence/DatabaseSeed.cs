@@ -4,9 +4,73 @@ using WBP.Domain.Enums;
 
 namespace WBP.Infrastructure.Persistence;
 
-internal static class DatabaseSeed
+public static class DatabaseSeed
 {
     internal static readonly Guid DevelopmentTeamId = Guid.Parse("ae074e54-db72-468d-b306-35c7b42b3f01");
+
+    public static async Task SeedDemoDesksAsync(ApplicationDbContext database)
+    {
+        var offices = new[]
+        {
+            (Id: Guid.Parse("640bea14-4ffd-409a-8499-000000000001"), Code: "COL"),
+            (Id: Guid.Parse("640bea14-4ffd-409a-8499-000000000002"), Code: "KAN")
+        };
+
+        await using var transaction = await database.Database.BeginTransactionAsync();
+        foreach (var office in offices)
+        {
+            if (!await database.Offices.AnyAsync(current => current.Id == office.Id))
+            {
+                throw new InvalidOperationException($"The demo office for {office.Code} is missing.");
+            }
+
+            for (var floorNumber = 1; floorNumber <= 2; floorNumber++)
+            {
+                var floor = await database.Floors.SingleOrDefaultAsync(current =>
+                    current.OfficeId == office.Id && current.FloorNumber == floorNumber);
+                if (floor is null)
+                {
+                    floor = new Floor { Id = Guid.NewGuid(), OfficeId = office.Id, FloorNumber = floorNumber };
+                    database.Floors.Add(floor);
+                }
+
+                var resources = await database.Resources.Where(resource => resource.FloorId == floor.Id)
+                    .OrderBy(resource => resource.Name).ThenBy(resource => resource.Id).ToListAsync();
+                var desks = resources.Where(resource => resource.Type == ResourceType.Desk).ToList();
+                var names = Enumerable.Range(1, 5).Select(number => $"{office.Code}{floorNumber}F{number:D2}").ToArray();
+                if (desks.Count > names.Length || resources.Any(resource =>
+                    resource.Type != ResourceType.Desk && names.Contains(resource.Name, StringComparer.OrdinalIgnoreCase)))
+                {
+                    throw new InvalidOperationException($"Desk names or existing desk count conflict on {office.Code} floor {floorNumber}.");
+                }
+
+                var unmatchedDesks = new Queue<Resource>(desks.Where(desk =>
+                    !names.Contains(desk.Name, StringComparer.OrdinalIgnoreCase)));
+                foreach (var name in names)
+                {
+                    var matches = desks.Where(desk => string.Equals(desk.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
+                    if (matches.Count > 1)
+                    {
+                        throw new InvalidOperationException($"Multiple existing desks use the name {name}.");
+                    }
+
+                    var desk = matches.SingleOrDefault();
+                    if (desk is null && !unmatchedDesks.TryDequeue(out desk))
+                    {
+                        desk = new Resource { Id = Guid.NewGuid(), FloorId = floor.Id, Name = name, Type = ResourceType.Desk };
+                        database.Resources.Add(desk);
+                    }
+
+                    desk.Name = name;
+                    desk.Capacity = 1;
+                    desk.IsActive = true;
+                }
+            }
+        }
+
+        await database.SaveChangesAsync();
+        await transaction.CommitAsync();
+    }
 
     public static void Configure(ModelBuilder builder)
     {
