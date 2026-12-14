@@ -25,7 +25,7 @@ test('registers, signs in, restores the session across tabs, changes password an
     const loginResponse = authResponse('login')
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
     expect((await loginResponse).status()).toBe(200)
-    await expect(page.getByRole('heading', { name: 'Employee dashboard' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
   }
 
   await login(oldPassword)
@@ -37,14 +37,14 @@ test('registers, signs in, restores the session across tabs, changes password an
   const refreshed = authResponse('refresh')
   await Promise.all([page.reload(), secondTab.goto('/dashboard/employee')])
   expect((await refreshed).status()).toBe(200)
-  await expect(page.getByRole('heading', { name: 'Employee dashboard' })).toBeVisible()
-  await expect(secondTab.getByRole('heading', { name: 'Employee dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(secondTab.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
   const rotatedCookie = (await context.cookies()).find(cookie => cookie.name === cookieName)
   expect(Boolean(rotatedCookie && rotatedCookie.value !== originalCookie?.value)).toBe(true)
   const persistedAuthEntries = await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)])
   expect(persistedAuthEntries).toEqual([])
 
-  await page.getByRole('link', { name: 'Hello Frontend' }).click()
+  await page.getByRole('link', { name: 'Hello Frontend!' }).click()
   await page.getByLabel('Current password').fill(oldPassword)
   await page.getByLabel('New password', { exact: true }).fill(newPassword)
   await page.getByLabel('Confirm new password').fill(newPassword)
