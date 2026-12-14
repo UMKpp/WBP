@@ -56,6 +56,12 @@ public sealed class AuthController(
         return StatusCode(StatusCodes.Status201Created);
     }
 
+    [HttpPost("/api/v1/users")]
+    [Authorize(Policy = AuthConfiguration.AdminAccess)]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    public Task<IActionResult> CreateUser(RegisterRequest request, CancellationToken cancellationToken) =>
+        Register(request, cancellationToken);
+
     [HttpPost("login")]
     [RequireCsrfHeader]
     public async Task<ActionResult<AccessTokenResponse>> Login(LoginRequest request, CancellationToken cancellationToken)
