@@ -64,8 +64,8 @@ test('successful login uses the refresh cookie contract and opens the employee d
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: password } })
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 
-  expect(await screen.findByRole('heading', { name: 'Employee dashboard' })).toBeVisible()
-  expect(screen.getByRole('link', { name: 'Hello Test' })).toHaveAttribute('href', '/account/password')
+  expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Hello Test!' })).toHaveAttribute('href', '/account/password')
   expect(screen.getByRole('link', { name: 'WBP dashboard' })).toHaveAttribute('href', '/dashboard/employee')
   const login = fetchApi.mock.calls.find(([path]) => routePath(path).endsWith('/login'))
   expect(login?.[1]?.credentials).toBe('include')
