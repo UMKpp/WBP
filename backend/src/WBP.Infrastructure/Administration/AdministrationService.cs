@@ -59,6 +59,23 @@ public sealed class AdministrationService(ApplicationDbContext database, UserMan
             .Select(team => new TeamDetails(team.Id, team.Name) { ManagerId = team.ManagerId }), query, cancellationToken);
     }
 
+    public async Task<TeamDetails> CreateTeamAsync(CreateTeamRequest request, CancellationToken cancellationToken)
+    {
+        var name = request.Name.Trim();
+        var normalizedName = name.ToUpperInvariant();
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        if (await database.Teams.AnyAsync(team => team.Name.ToUpper() == normalizedName, cancellationToken))
+        {
+            throw new AdministrationException(AdministrationError.Conflict, "A team with this name already exists.");
+        }
+
+        var team = new Team { Id = Guid.NewGuid(), Name = name };
+        database.Teams.Add(team);
+        await database.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return new TeamDetails(team.Id, team.Name);
+    }
+
     public async Task SetTeamManagerAsync(Guid teamId, SetTeamManagerRequest request, CancellationToken cancellationToken)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
