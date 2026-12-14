@@ -122,21 +122,21 @@
 }
 
 
-.wbp-admin-header, .wbp-admin-workspace {
+.wbp-dashboard-header, .wbp-dashboard-workspace {
   --wbp-accent: #30477d;
   --wbp-accent-dark: #30477d;
   --wbp-border: #e2e8f0;
-  --wbp-admin-active: #e8edf5;
+  --wbp-dashboard-active: #e8edf5;
   --bs-body-color: #1e293b;
   color: var(--bs-body-color);
 }
 
-.wbp-admin-header .navbar-toggler {
+.wbp-dashboard-header .navbar-toggler {
   border: 0;
   padding: .5rem;
 }
 
-.wbp-admin-greeting {
+.wbp-dashboard-greeting {
   display: inline-flex;
   align-items: center;
   gap: .5rem;
@@ -145,10 +145,29 @@
   font-weight: 600;
 }
 
-.wbp-admin-icon { flex: none; color: var(--wbp-accent); }
-.wbp-admin-workspace { background: #f3f5f9; }
+.wbp-icon {
+  display: inline-block;
+  flex: none;
+  font: normal 1.125rem/1 'WBP Uicons';
+  vertical-align: -.125em;
+  -webkit-font-smoothing: antialiased;
+}
 
-.wbp-admin-workspace .nav-link {
+@font-face {
+  font-family: 'WBP Uicons';
+  src: url('./assets/fonts/flaticon-uicons-rounded.woff') format('woff');
+  font-display: block;
+}
+
+.btn .wbp-icon { font-size: 1em; }
+.wbp-header .navbar-toggler .wbp-icon { font-size: 1.25rem; }
+.wbp-sidebar .nav-link { display: flex; align-items: center; gap: .65rem; }
+.wbp-icon-credit { padding: .5rem .7rem 0; color: #64748b; font-size: .75rem; }
+.wbp-dashboard-summary-card > .wbp-icon,
+.wbp-admin-action > .wbp-icon { color: var(--wbp-accent); }
+.wbp-dashboard-workspace { background: #f3f5f9; }
+
+.wbp-dashboard-workspace .nav-link {
   display: flex;
   align-items: center;
   gap: .65rem;
@@ -159,13 +178,13 @@
   font-size: .875rem;
 }
 
-.wbp-admin-workspace .nav-link:hover,
-.wbp-admin-workspace .nav-link.active {
+.wbp-dashboard-workspace .nav-link:hover,
+.wbp-dashboard-workspace .nav-link.active {
   color: var(--wbp-accent);
-  background: var(--wbp-admin-active);
+  background: var(--wbp-dashboard-active);
 }
 
-.wbp-admin-workspace .nav-link.active { font-weight: 600; }
+.wbp-dashboard-workspace .nav-link.active { font-weight: 600; }
 
 .wbp-admin-nav-heading {
   padding-inline: .7rem;
@@ -176,19 +195,19 @@
   text-transform: uppercase;
 }
 
-.wbp-admin-logout { border-top: 1px solid var(--wbp-border); }
-.wbp-admin-muted { color: #64748b; }
-.wbp-content > .wbp-admin-dashboard { max-width: none; }
-.wbp-admin-dashboard h1 { font-size: clamp(1.6rem, 3vw, 1.875rem); font-weight: 700; }
+.wbp-dashboard-logout { border-top: 1px solid var(--wbp-border); }
+.wbp-dashboard-muted { color: #64748b; }
+.wbp-content > .wbp-dashboard { max-width: none; }
+.wbp-dashboard h1 { font-size: clamp(1.6rem, 3vw, 1.875rem); font-weight: 700; }
 
-.wbp-admin-grid {
+.wbp-dashboard-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
-.wbp-admin-summary-card { padding: 1.5rem; }
-.wbp-admin-summary-card > .wbp-admin-icon { width: 24px; height: 24px; }
+.wbp-dashboard-summary-card { padding: 1.5rem; }
+.wbp-dashboard-summary-card > .wbp-icon { font-size: 1.5rem; }
 
 .wbp-admin-action {
   display: flex;
@@ -201,26 +220,26 @@
 
 .wbp-admin-action:hover {
   color: var(--wbp-accent);
-  background: var(--wbp-admin-active);
+  background: var(--wbp-dashboard-active);
 }
 
-.wbp-admin-header a:focus-visible,
-.wbp-admin-workspace a:focus-visible,
-.wbp-admin-workspace button:focus-visible {
+.wbp-dashboard-header a:focus-visible,
+.wbp-dashboard-workspace a:focus-visible,
+.wbp-dashboard-workspace button:focus-visible {
   outline: 2px solid var(--wbp-accent);
   outline-offset: 2px;
 }
 
 @media (min-width: 576px) {
-  .wbp-admin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wbp-dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (min-width: 992px) {
-  .wbp-admin-workspace {
+  .wbp-dashboard-workspace {
     grid-template-columns: 15rem minmax(0, 1fr);
     min-height: calc(100vh - 4.8125rem);
   }
 
-  .wbp-admin-workspace .wbp-content { padding: 2rem !important; }
-  .wbp-admin-sidebar-collapsed { grid-template-columns: minmax(0, 1fr); }
+  .wbp-dashboard-workspace .wbp-content { padding: 2rem !important; }
+  .wbp-dashboard-sidebar-collapsed { grid-template-columns: minmax(0, 1fr); }
 }
