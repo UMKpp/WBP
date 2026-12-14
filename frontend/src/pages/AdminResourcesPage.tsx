@@ -1,4 +1,5 @@
 ﻿import { useState } from 'react'
+import { useLocation } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -19,7 +20,8 @@ export function AdminResourcesPage() {
   const client = useQueryClient()
   const [page, setPage] = useState(1)
   const [filters, setFilters] = useState(initialFilters)
-  const [editing, setEditing] = useState<AdminResource | 'new'>()
+  const location = useLocation()
+  const [editing, setEditing] = useState<AdminResource | 'new' | undefined>(location.state?.create === true ? 'new' : undefined)
   const [notice, setNotice] = useState('')
   const resources = useQuery({ queryKey: ['admin', 'resources', page, filters],
     queryFn: ({ signal }) => getAdminPage('resources', { ...filters, page }, signal) })
