@@ -20,7 +20,7 @@ public class AuthenticationTests
     private const string AuthPath = "/api/v1/auth";
     private const string Email = "employee@wbp.example";
     private const string CookieName = "__Secure-WbpRefresh";
-    private readonly string password = $"Aa1!{Guid.NewGuid():N}";
+    private readonly string password = $"Aa1!{Guid.NewGuid():N}"[..12];
     private readonly AuthTestHost host = new();
     private HttpClient client = null!;
 
@@ -183,7 +183,7 @@ public class AuthenticationTests
         await RegisterAsync();
         var firstSession = await LoginAsync();
         var secondSession = await LoginAsync();
-        var newPassword = $"Bb2!{Guid.NewGuid():N}";
+        var newPassword = $"Bb2!{Guid.NewGuid():N}"[..12];
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", firstSession.AccessToken);
 
         using var passwordChange = await client.PostAsJsonAsync($"{AuthPath}/change-password",
@@ -343,6 +343,53 @@ public class AuthenticationTests
         await AssertProblemAsync(response, HttpStatusCode.Unauthorized);
     }
 
+
+    [TestMethod]
+    [DataRow("Aa1!bcd", false)]
+    [DataRow("Aa1!bcdefghij", false)]
+    [DataRow("aa1!bcde", false)]
+    [DataRow("AA1!BCDE", false)]
+    [DataRow("Aaa!bcde", false)]
+    [DataRow("Aa1abcde", false)]
+    [DataRow("Aa1!bcde", true)]
+    [DataRow("Aa1!bcdefghi", true)]
+    public async Task RegistrationAndPasswordChangeApplyTheSamePolicy(string newPassword, bool isValid)
+    {
+        await RegisterAsync();
+        var session = await LoginAsync();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session.AccessToken);
+
+        using var registration = await client.PostAsJsonAsync($"{AuthPath}/register",
+            new RegisterRequest("Second Employee", "second@wbp.example", newPassword));
+        using var passwordChange = await client.PostAsJsonAsync($"{AuthPath}/change-password",
+            new ChangePasswordRequest(password, newPassword));
+
+        if (isValid)
+        {
+            Assert.AreEqual(HttpStatusCode.Created, registration.StatusCode);
+            Assert.AreEqual(HttpStatusCode.NoContent, passwordChange.StatusCode);
+        }
+        else
+        {
+            await AssertProblemAsync(registration, HttpStatusCode.BadRequest);
+            await AssertProblemAsync(passwordChange, HttpStatusCode.BadRequest);
+        }
+    }
+
+    [TestMethod]
+    public async Task LoginAcceptsAnExistingPasswordLongerThanTheNewLimit()
+    {
+        var legacyPassword = $"Aa1!{Guid.NewGuid():N}";
+        using var scope = host.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = new ApplicationUser { UserName = Email, Email = Email, FullName = "Existing Employee" };
+        user.PasswordHash = users.PasswordHasher.HashPassword(user, legacyPassword);
+        Assert.IsTrue((await users.CreateAsync(user)).Succeeded);
+
+        using var login = await client.PostAsJsonAsync($"{AuthPath}/login", new LoginRequest(Email, legacyPassword));
+
+        Assert.AreEqual(HttpStatusCode.OK, login.StatusCode);
+    }
 
     private async Task RegisterAsync()
     {
