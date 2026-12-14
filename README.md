@@ -99,7 +99,7 @@ From the repository root, stop the running API before rebuilding the command or 
 dotnet run --project backend/src/WBP.API --launch-profile https -- --check-demo-accounts
 ```
 
-Set the four keys in the API project's User Secrets. This PowerShell example prompts without echoing and pipes the values to the .NET CLI instead of putting them in command arguments or a workspace file. Use distinct passwords of 8 to 12 characters containing an uppercase letter, a lowercase letter, a digit, and a symbol. If you set any matching `DemoUsers__...__Password` environment variables, those override User Secrets. Use the same Windows account and database override as your API.
+Set the four keys in the API project's User Secrets. This PowerShell example prompts without echoing and pipes the values to the .NET CLI instead of putting them in command arguments or a workspace file. Use distinct passwords of 9 to 128 characters containing an uppercase letter, a lowercase letter, a digit, and a symbol. If you set any matching `DemoUsers__...__Password` environment variables, those override User Secrets. Use the same Windows account and database override as your API.
 
 ```powershell
 $demoPasswords = @{}
