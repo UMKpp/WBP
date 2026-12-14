@@ -82,3 +82,8 @@ export const getPolicy = (signal?: AbortSignal) => authenticatedRequest<PolicySe
 
 export const savePolicy = (body: PolicySettings) =>
   authenticatedRequest<PolicySettings>('booking-policy', { method: 'PUT', body })
+
+export const createAdminUser = (body: { fullName: string; email: string; password: string }) =>
+  authenticatedRequest<void>('users', { method: 'POST', body })
+
+export const createTeam = (name: string) => authenticatedRequest<Team>('teams', { method: 'POST', body: { name } })
