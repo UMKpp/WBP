@@ -9,7 +9,7 @@ test('assigned manager approves and rejects real team requests and the employee 
 
   const login = await request.post(`${apiUrl}/api/v1/auth/login`, {
     headers: { 'X-WBP-CSRF': '1' },
-    data: { email: 'employee1@wbp.example', password: employeePassword },
+    data: { email: 'emp1@wbp.com', password: employeePassword },
   })
   expect(login.status()).toBe(200)
   const { accessToken } = await login.json()
@@ -39,7 +39,7 @@ test('assigned manager approves and rejects real team requests and the employee 
     await makeRequest(tomorrow)
     await makeRequest(new Date(tomorrow.getTime() + 3600_000))
     await page.goto('/login')
-    await page.getByLabel('Email address').fill('manager@wbp.example')
+    await page.getByLabel('Email address').fill('man111@wbp.com')
     await page.getByLabel('Password', { exact: true }).fill(managerPassword!)
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Manager dashboard' })).toBeVisible()
