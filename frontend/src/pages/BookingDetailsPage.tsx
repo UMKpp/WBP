@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from '../components/WorkspaceIcon'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useParams } from 'react-router'
@@ -91,8 +92,8 @@ export function BookingDetailsPage() {
         {cancel.isError && <ErrorState message={errorMessage(cancel.error)} />}
         {canChangeBooking(details) && !confirming && (
           <div className="d-flex flex-wrap gap-2">
-            <Link className="btn btn-outline-primary" to={`/bookings/${details.id}/edit`}>Edit booking</Link>
-            <button className="btn btn-outline-danger" type="button" onClick={() => setConfirming(true)}>Cancel booking</button>
+            <Link className="btn btn-outline-primary" to={`/bookings/${details.id}/edit`}><WorkspaceIcon name="edit" /> Edit booking</Link>
+            <button className="btn btn-outline-danger" type="button" onClick={() => setConfirming(true)}><WorkspaceIcon name="rejected" /> Cancel booking</button>
           </div>
         )}
         {confirming && (
