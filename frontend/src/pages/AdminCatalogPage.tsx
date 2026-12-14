@@ -1,4 +1,5 @@
 ﻿import { useState } from 'react'
+import { useLocation } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -21,7 +22,8 @@ export function AdminCatalogPage({ kind }: { kind: Catalog }) {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [officeId, setOfficeId] = useState('')
-  const [editing, setEditing] = useState<CatalogRecord | 'new'>()
+  const location = useLocation()
+  const [editing, setEditing] = useState<CatalogRecord | 'new' | undefined>(location.state?.create === true ? 'new' : undefined)
   const [deleting, setDeleting] = useState<CatalogRecord>()
   const [notice, setNotice] = useState('')
   const client = useQueryClient()
