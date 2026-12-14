@@ -89,19 +89,22 @@ public class DatabaseFoundationTests
         var database = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        var sessions = new RefreshSessions(database);
 
         var policy = await database.Policies.SingleAsync();
-        await DemoUserSeed.SeedAsync(database, users, roles, configuration);
+        await DemoUserSeed.SeedAsync(database, users, roles, sessions, configuration);
         policy.MaximumActiveBookings = 6;
         await database.SaveChangesAsync();
 
         await database.Database.MigrateAsync();
-        await DemoUserSeed.SeedAsync(database, users, roles, new ConfigurationManager());
+        await DemoUserSeed.SeedAsync(database, users, roles, sessions, new ConfigurationManager());
         database.ChangeTracker.Clear();
 
         Assert.AreEqual(4, await database.Users.CountAsync());
         Assert.HasCount(1, await users.GetUsersInRoleAsync("Admin"));
         var manager = (await users.GetUsersInRoleAsync("Manager")).Single();
+        Assert.AreEqual("man111@wbp.com", manager.Email);
+        Assert.AreEqual("Kalpani Rajapaksha", manager.FullName);
         Assert.HasCount(2, await users.GetUsersInRoleAsync("Employee"));
         Assert.IsTrue(await users.CheckPasswordAsync(manager, password));
         var team = await database.Teams.SingleAsync();
