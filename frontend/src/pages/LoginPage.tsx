@@ -32,7 +32,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthForm title="Sign in" description="Use your email and password to access your workspace.">
+    <AuthForm title="Sign in">
       {typeof notice === 'string' && <p className="alert alert-success" role="status">{notice}</p>}
       {errors.root?.message && <ErrorState message={errors.root.message} />}
       <form noValidate onSubmit={handleSubmit(submit)}>
@@ -44,7 +44,7 @@ export function LoginPage() {
           {isSubmitting ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
-      <p className="mt-4 mb-0">New to Workspace Booking? <Link to="/register">Create an account</Link></p>
+      <p className="mt-4 mb-0">New to WBP? <Link to="/register" className="fw-semibold">Register</Link></p>
     </AuthForm>
   )
 }
