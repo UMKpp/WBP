@@ -18,7 +18,7 @@ export function BookingsPage({ history = false }: { history?: boolean }) {
 
   return (
     <>
-      <PageHeading title={history ? 'Booking history' : 'My bookings'} localTimes>
+      <PageHeading title={history ? 'Booking history' : 'My bookings'}>
         <Link className="btn btn-primary" to="/availability">Find a workspace</Link>
       </PageHeading>
       <nav className="nav nav-pills gap-2 mb-3" aria-label="Booking views">
