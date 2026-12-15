@@ -138,6 +138,7 @@ h1:is(.h2, .display-5) { font-size: var(--wbp-page-heading-size); }
 }
 
 .wbp-calendar-selectors label { flex: 0 1 9rem; min-width: 0; }
+.wbp-calendar-selectors input::-webkit-inner-spin-button { opacity: 1; }
 
 .wbp-calendar-grid {
   display: grid;
