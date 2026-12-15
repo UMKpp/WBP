@@ -120,9 +120,15 @@ public sealed class BookingService(IBookingStore store, TimeProvider clock)
                 throw new BookingException(BookingError.Conflict, "An inactive resource cannot be approved.");
             }
 
+            var reason = request.Reason?.Trim();
+            if (request.Decision == ManagerDecision.Reject && string.IsNullOrEmpty(reason))
+            {
+                throw new BookingException(BookingError.InvalidRequest, "Enter a reason for rejection.");
+            }
+
             var previousValues = Snapshot(booking);
             booking.Status = request.Decision == ManagerDecision.Approve ? BookingStatus.Approved : BookingStatus.Rejected;
-            RecordAudit(booking, managerId, booking.Status.ToString(), previousValues, nowUtc, request.Reason?.Trim());
+            RecordAudit(booking, managerId, booking.Status.ToString(), previousValues, nowUtc, reason);
             return GetDetails(booking);
         }, cancellationToken);
 
