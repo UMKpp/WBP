@@ -12,8 +12,15 @@
 node_modules/
 dist/
 .vite/
+.vite-temp/
 .npm-cache/
 *.tsbuildinfo
+
+# Local logs, crash dumps and temporary files
+*.log
+*.dmp
+*.tmp
+*.temp
 
 # SQLite
 *.db
@@ -41,6 +48,7 @@ secrets/
 TestResults/
 test-results/
 playwright-report/
+blob-report/
 playwright/.cache/
 .playwright-browsers/
 coverage/
