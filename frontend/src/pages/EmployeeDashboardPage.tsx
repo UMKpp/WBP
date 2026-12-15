@@ -16,7 +16,7 @@ export function EmployeeDashboardPage() {
   return (
     <div className="wbp-dashboard">
       <header className="mb-4">
-        <h1 className="mb-0">Dashboard</h1>
+        <h1 className="mb-0">Employee Dashboard</h1>
       </header>
       {upcoming.isPending && <LoadingState message="Loading your bookings..." />}
       {upcoming.isError && <ErrorState message={errorMessage(upcoming.error)} retry={() => { void upcoming.refetch() }} />}
