@@ -20,7 +20,7 @@ export function TeamBookingList({ items, actions, dateOnly = false }: {
                 {dateOnly ? formatDate(item.booking.startTimeUtc) : `${formatDateTime(item.booking.startTimeUtc)} to ${formatDateTime(item.booking.endTimeUtc)}`}
               </div>
             </div>
-            <StatusBadge status={item.booking.status} />
+            <StatusBadge status={item.booking.status} resourceId={item.booking.resourceId} />
           </div>
           {actions?.(item)}
         </li>
