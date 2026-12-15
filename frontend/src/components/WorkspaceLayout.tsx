@@ -25,10 +25,11 @@ export function WorkspaceLayout() {
   const [desktopMenuOpen, setDesktopMenuOpen] = useState(true)
   const [signingOut, setSigningOut] = useState(false)
   const [logoutError, setLogoutError] = useState('')
+  const isAdmin = auth.status === 'authenticated' && auth.user.roles.includes('Admin')
   const unreadNotifications = useQuery({
     queryKey: ['notifications', 1, true],
     queryFn: ({ signal }) => getNotifications(1, true, signal),
-    enabled: auth.status === 'authenticated',
+    enabled: auth.status === 'authenticated' && !isAdmin,
     refetchInterval: 30_000,
   })
   const unreadCount = unreadNotifications.data?.totalCount ?? 0
@@ -36,7 +37,6 @@ export function WorkspaceLayout() {
   if (auth.status !== 'authenticated') return null
 
   const user = auth.user
-  const isAdmin = user.roles.includes('Admin')
   const useDashboardTheme = isAdmin || !canAccess(user, 'Manager')
   const firstName = user.fullName?.trim().split(/\s+/)[0]
 
@@ -54,35 +54,34 @@ export function WorkspaceLayout() {
   }
 
   return (
-    <>
-      <a href="#workspace-content" className="visually-hidden-focusable position-absolute p-2 bg-white">Skip to content</a>
-      <header className={`wbp-header navbar border-bottom bg-white px-3 px-md-4 py-3 ${useDashboardTheme ? 'wbp-dashboard-header' : ''}`}>
+    <div className="wbp-workspace-layout">
+      <a href="#workspace-content" className="wbp-workspace-skip visually-hidden-focusable position-absolute p-2 bg-white">Skip to content</a>
+      <header className={`wbp-header wbp-workspace-header navbar border-bottom bg-white px-3 px-md-4 py-3 ${useDashboardTheme ? 'wbp-dashboard-header' : ''}`}>
         <div className="container-fluid px-0 gap-2">
           <div className="d-flex align-items-center gap-2">
             <button type="button" className="navbar-toggler d-lg-none" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
               aria-controls="workspace-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
               <WorkspaceIcon name="menu" />
             </button>
-            {useDashboardTheme && (
-              <button type="button" className="navbar-toggler d-none d-lg-inline-flex"
-                aria-label={desktopMenuOpen ? 'Close navigation' : 'Open navigation'}
-                aria-controls="workspace-navigation" aria-expanded={desktopMenuOpen}
-                onClick={() => setDesktopMenuOpen(!desktopMenuOpen)}>
-                <WorkspaceIcon name="menu" />
-              </button>
-            )}
+            <button type="button" className="navbar-toggler d-none d-lg-inline-flex"
+              aria-label={desktopMenuOpen ? 'Close navigation' : 'Open navigation'}
+              aria-controls="workspace-navigation" aria-expanded={desktopMenuOpen}
+              onClick={() => setDesktopMenuOpen(!desktopMenuOpen)}>
+              <WorkspaceIcon name="menu" />
+            </button>
             <Brand />
           </div>
-          <Link className={useDashboardTheme ? 'wbp-dashboard-greeting text-break text-decoration-none' : 'btn btn-outline-primary text-break'}
+          <Link className={`wbp-workspace-greeting ${useDashboardTheme ? 'wbp-dashboard-greeting text-decoration-none' : 'btn btn-outline-primary'}`}
             to="/account/password" onClick={() => setMenuOpen(false)}>
             <WorkspaceIcon name="profile" />
-            {firstName ? `Hello ${firstName}!` : 'Hello'}
+            <span className="text-truncate">{firstName ? `Hello ${firstName}!` : 'Hello'}</span>
           </Link>
         </div>
       </header>
 
-      <div className={`wbp-workspace ${useDashboardTheme ? 'wbp-dashboard-workspace' : ''} ${useDashboardTheme && !desktopMenuOpen ? 'wbp-dashboard-sidebar-collapsed' : ''}`}>
-        <aside id="workspace-navigation" className={`wbp-sidebar bg-white ${menuOpen ? 'd-block' : 'd-none'} ${!useDashboardTheme || desktopMenuOpen ? 'd-lg-block' : 'd-lg-none'}`}>
+      <div className={`wbp-workspace ${useDashboardTheme ? 'wbp-dashboard-workspace' : ''} ${!desktopMenuOpen ? 'wbp-workspace-sidebar-collapsed' : ''}`}>
+        {menuOpen && <div className="wbp-sidebar-backdrop d-lg-none" aria-hidden="true" onClick={() => setMenuOpen(false)} />}
+        <aside id="workspace-navigation" className={`wbp-sidebar bg-white ${menuOpen ? 'd-block' : 'd-none'} ${desktopMenuOpen ? 'd-lg-block' : 'd-lg-none'}`}>
           <nav className="nav nav-pills flex-column gap-1 p-3 h-100" aria-label="Workspace navigation"
             onKeyDown={event => { if (event.key === 'Escape') setMenuOpen(false) }}>
             {isAdmin ? <AdminNavigation onNavigate={() => setMenuOpen(false)} /> : <>
@@ -120,12 +119,12 @@ export function WorkspaceLayout() {
           <Outlet />
         </main>
       </div>
-      <Link to="/notifications" className="wbp-notification-bell"
+      {!isAdmin && <Link to="/notifications" className="wbp-notification-bell"
         aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
         onClick={() => setMenuOpen(false)}>
         <WorkspaceIcon name="notifications" />
         {unreadCount > 0 && <span className="wbp-notification-count" aria-hidden="true">{unreadCount}</span>}
-      </Link>
-    </>
+      </Link>}
+    </div>
   )
 }
