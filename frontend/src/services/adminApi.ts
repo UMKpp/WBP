@@ -6,7 +6,7 @@ export interface Office extends CatalogItem { location: string }
 export interface Floor { id: string; officeId: string; floorNumber: number }
 export interface AdminResource extends Resource { isActive: boolean }
 export interface AdminUser { id: string; fullName: string; email: string | null; teamId: string | null; roles: Role[] }
-export interface Team extends CatalogItem { managerId: string | null }
+export interface Team extends CatalogItem { managerId: string | null; managerFullName: string | null }
 export interface PolicySettings {
   maximumRoomBookingDurationInMinutes: number
   maximumDeskBookingDurationInMinutes: number
@@ -77,6 +77,9 @@ export const setUserTeam = (id: string, teamId: string | null) =>
 
 export const setTeamManager = (id: string, managerId: string | null) =>
   authenticatedRequest<void>(`teams/${encodeURIComponent(id)}/manager`, { method: 'PUT', body: { managerId } })
+
+export const deleteTeam = (id: string) =>
+  authenticatedRequest<void>(`teams/${encodeURIComponent(id)}`, { method: 'DELETE' })
 
 export const getPolicy = (signal?: AbortSignal) => authenticatedRequest<PolicySettings>('booking-policy', { signal })
 
