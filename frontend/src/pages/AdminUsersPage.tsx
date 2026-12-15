@@ -6,12 +6,14 @@ import { AdminSearch, AdminTable } from '../components/AdminUi'
 import { PageHeading, Pagination } from '../components/BookingUi'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
 import { refreshAdminData } from '../hooks/adminQueries'
-import { getAdminItems, getAdminPage, setTeamManager, setUserRole, setUserTeam } from '../services/adminApi'
+import { deleteTeam, getAdminItems, getAdminPage, setTeamManager, setUserRole, setUserTeam } from '../services/adminApi'
 import type { AdminUser, Team } from '../services/adminApi'
 import { errorMessage } from '../services/apiClient'
 import type { Role } from '../types/auth'
 
 const roles: Role[] = ['Employee', 'Manager', 'Admin']
+
+type Removal = { kind: 'user' | 'team'; id: string; name: string }
 
 export function AdminUsersPage() {
   const [page, setPage] = useState(1)
@@ -24,6 +26,7 @@ export function AdminUsersPage() {
   const [team, setTeam] = useState<Team>()
   const [notice, setNotice] = useState('')
   const [creating, setCreating] = useState<'user' | 'team'>()
+  const [removal, setRemoval] = useState<Removal>()
   const client = useQueryClient()
   const people = useQuery({ queryKey: ['admin', 'users', page, search, role, teamId],
     queryFn: ({ signal }) => getAdminPage('users', { page, search, role, teamId }, signal) })
@@ -31,8 +34,29 @@ export function AdminUsersPage() {
   const teams = useQuery({ queryKey: ['admin', 'teams', teamPage, teamSearch],
     queryFn: ({ signal }) => getAdminPage('teams', { page: teamPage, search: teamSearch }, signal) })
 
+  const removeAssignment = useMutation({
+    mutationFn: (assignment: Removal) => assignment.kind === 'user'
+      ? setUserTeam(assignment.id, null)
+      : deleteTeam(assignment.id),
+    onSuccess: (_, assignment) => {
+      if (assignment.kind === 'user' && teamId && page > 1 && people.data?.items.length === 1) setPage(page - 1)
+      if (assignment.kind === 'team' && teamPage > 1 && teams.data?.items.length === 1) setTeamPage(teamPage - 1)
+      updated(assignment.kind === 'user' ? 'User removed from the team.' : 'Team deleted.')
+    },
+  })
+
+  function openRemoval(assignment: Removal) {
+    setUser(undefined)
+    setTeam(undefined)
+    setCreating(undefined)
+    setNotice('')
+    removeAssignment.reset()
+    setRemoval(assignment)
+  }
+
   function updated(message: string) {
     setNotice(message)
+    setRemoval(undefined)
     setCreating(undefined)
     setUser(undefined)
     setTeam(undefined)
@@ -43,6 +67,7 @@ export function AdminUsersPage() {
     setUser(undefined)
     setTeam(undefined)
     setNotice('')
+    setRemoval(undefined)
     setCreating(kind)
   }
 
@@ -51,13 +76,32 @@ export function AdminUsersPage() {
     {notice && <p className="alert alert-success" role="status">{notice}</p>}
     {teamOptions.isError && <ErrorState message={errorMessage(teamOptions.error)} retry={() => { void teamOptions.refetch() }} />}
     {user && teamOptions.isPending && <LoadingState message="Loading team options..." />}
-    {user && teamOptions.data && <UserAssignments key={user.id} user={user} teams={teamOptions.data} close={() => setUser(undefined)} updated={updated} />}
-    {team && <ManagerAssignment key={team.id} team={team} close={() => setTeam(undefined)} updated={updated} />}
+    {user && teamOptions.data && <UserAssignments key={user.id} user={user} teams={teamOptions.data}
+      close={() => setUser(undefined)} updated={updated}
+      onRemove={() => openRemoval({ kind: 'user', id: user.id, name: user.fullName })} />}
+    {team && <ManagerAssignment key={team.id} team={team} close={() => setTeam(undefined)} updated={updated}
+      onRemove={() => openRemoval({ kind: 'team', id: team.id, name: team.name })} />}
+    {removal && (
+      <section className="wbp-panel p-3 mb-4" aria-label="Confirm removal">
+        <p>{removal.kind === 'user'
+          ? `Remove ${removal.name} from their team?`
+          : `Permanently delete the ${removal.name} team?`}</p>
+        {removeAssignment.isError && <ErrorState message={errorMessage(removeAssignment.error)} />}
+        <div className="d-flex flex-wrap gap-2">
+          <button className="btn btn-danger" type="button" disabled={removeAssignment.isPending}
+            onClick={() => removeAssignment.mutate(removal)}>
+            {removal.kind === 'user' ? 'Confirm removal' : 'Delete team'}
+          </button>
+          <button className="btn btn-outline-secondary" type="button" disabled={removeAssignment.isPending}
+            onClick={() => { setRemoval(undefined); removeAssignment.reset() }}>Cancel</button>
+        </div>
+      </section>
+    )}
 
     <section className="mb-4" aria-label="User administration">
       <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
         <h2 className="h5 mb-0">Users</h2>
-        <button className="btn btn-primary" type="button" onClick={() => openCreation('user')}><WorkspaceIcon name="addUser" /> Add user</button>
+        <button className="btn btn-primary" type="button" disabled={removeAssignment.isPending} onClick={() => openCreation('user')}><WorkspaceIcon name="addUser" /> Add user</button>
       </div>
       {creating === 'user' && <AdminUserForm close={() => setCreating(undefined)} onSaved={() => updated('User added.')} />}
       <div className="d-flex flex-wrap gap-2">
@@ -82,8 +126,12 @@ export function AdminUsersPage() {
             <th scope="row" className="text-break">{person.fullName}<div className="small fw-normal">{person.email}</div></th>
             <td>{person.roles.join(', ') || 'No role'}</td>
             <td>{person.teamId ? teamOptions.data?.find(option => option.id === person.teamId)?.name ?? 'Team unavailable' : 'None'}</td>
-            <td><button className="btn btn-sm btn-outline-primary" aria-label={`Manage ${person.fullName}`}
-              onClick={() => { setUser(person); setTeam(undefined); setCreating(undefined); setNotice('') }}><WorkspaceIcon name="settings" /> Manage</button></td>
+            <td><div className="d-flex flex-wrap gap-1">
+              <button className="btn btn-sm btn-outline-primary" aria-label={`Manage ${person.fullName}`} disabled={removeAssignment.isPending}
+                onClick={() => { setUser(person); setTeam(undefined); setCreating(undefined); setRemoval(undefined); setNotice('') }}>
+                <WorkspaceIcon name="settings" /> Manage
+              </button>
+            </div></td>
           </tr>)}
         </AdminTable> : <EmptyState title="No matching users" />}
         <Pagination result={people.data} changePage={setPage} label="User pages" />
@@ -93,19 +141,22 @@ export function AdminUsersPage() {
     <section aria-label="Team administration">
       <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
         <h2 className="h5 mb-0">Teams</h2>
-        <button className="btn btn-primary" type="button" onClick={() => openCreation('team')}><WorkspaceIcon name="add" /> Add team</button>
+        <button className="btn btn-primary" type="button" disabled={removeAssignment.isPending} onClick={() => openCreation('team')}><WorkspaceIcon name="add" /> Add team</button>
       </div>
       {creating === 'team' && <TeamForm close={() => setCreating(undefined)} onSaved={() => updated('Team added.')} />}
       <AdminSearch label="Search teams" value={teamSearch} onChange={value => { setTeamSearch(value); setTeamPage(1) }} />
       {teams.isPending && <LoadingState />}
       {teams.isError && <ErrorState message={errorMessage(teams.error)} retry={() => { void teams.refetch() }} />}
       {teams.data && <>
-        {teams.data.items.length ? <AdminTable headings={['Team', 'Manager assignment', 'Actions']} label="Teams">
+        {teams.data.items.length ? <AdminTable headings={['Team', 'Manager', 'Actions']} label="Teams">
           {teams.data.items.map(option => <tr key={option.id}><th scope="row">{option.name}</th>
-            <td>{option.managerId ? 'Assigned' : 'Unassigned'}</td>
-            <td><button className="btn btn-sm btn-outline-primary" onClick={() => { setTeam(option); setUser(undefined); setCreating(undefined); setNotice('') }}>
-              <WorkspaceIcon name="users" /> Manage manager<span className="visually-hidden"> for {option.name}</span>
-            </button></td>
+            <td>{option.managerId ? option.managerFullName ?? 'Manager unavailable' : 'Unassigned'}</td>
+            <td><div className="d-flex flex-wrap gap-1">
+              <button className="btn btn-sm btn-outline-primary" disabled={removeAssignment.isPending}
+                onClick={() => { setTeam(option); setUser(undefined); setCreating(undefined); setRemoval(undefined); setNotice('') }}>
+                <WorkspaceIcon name="users" /> Manage<span className="visually-hidden"> for {option.name}</span>
+              </button>
+            </div></td>
           </tr>)}
         </AdminTable> : <EmptyState title="No matching teams" />}
         <Pagination result={teams.data} changePage={setTeamPage} label="Team pages" />
@@ -114,54 +165,70 @@ export function AdminUsersPage() {
   </>
 }
 
-function UserAssignments({ user, teams, close, updated }: {
-  user: AdminUser; teams: Team[]; close: () => void; updated: (message: string) => void
+function UserAssignments({ user, teams, close, updated, onRemove }: {
+  user: AdminUser; teams: Team[]; close: () => void; updated: (message: string) => void; onRemove: () => void
 }) {
-  const [role, setRole] = useState<Role>(user.roles[0] ?? 'Employee')
-  const [teamId, setTeamId] = useState(user.teamId ?? '')
-  const [confirmRole, setConfirmRole] = useState(false)
+  const client = useQueryClient()
+  const assignedRole = user.roles[0] ?? 'Employee'
+  const [role, setRole] = useState<Role>(assignedRole)
+  const [savedTeamId, setSavedTeamId] = useState(user.teamId ?? '')
+  const [teamId, setTeamId] = useState(savedTeamId)
+  const roleChanged = role !== assignedRole
+  const teamChanged = teamId !== savedTeamId
   const save = useMutation({
-    mutationFn: (kind: 'role' | 'team') => {
-      if (kind === 'team') return setUserTeam(user.id, teamId || null)
-      return setUserRole(user.id, role)
+    mutationFn: async () => {
+      // A role change can revoke the signed-in admin's session.
+      if (teamChanged) {
+        try {
+          await setUserTeam(user.id, teamId || null)
+        } catch (error) {
+          throw new Error(`Team assignment could not be saved. ${errorMessage(error)}`)
+        }
+        setSavedTeamId(teamId)
+      }
+
+      if (roleChanged) {
+        try {
+          await setUserRole(user.id, role)
+        } catch (error) {
+          if (teamChanged) refreshAdminData(client)
+          const savedMessage = teamChanged ? 'Team assignment saved. ' : ''
+          throw new Error(`${savedMessage}Role could not be saved. ${errorMessage(error)}`)
+        }
+      }
     },
-    onSuccess: (_, kind) => updated(kind === 'role' ? 'Role updated.' : 'Team assignment updated.'),
+    onSuccess: () => updated('User updated.'),
   })
 
   return <section className="wbp-panel wbp-auth-panel p-3 mb-4" aria-label="Manage user">
     <h2 className="h5">Manage {user.fullName}</h2>
-    {save.isError && <ErrorState message={errorMessage(save.error)} />}
+    {save.isError && <ErrorState message={save.error.message} />}
     <div className="mb-3">
-      <label className="form-label" htmlFor="new-user-role">New role</label>
+      <label className="form-label" htmlFor="new-user-role">Assigned role</label>
       <select autoFocus id="new-user-role" className="form-select mb-2" value={role} disabled={save.isPending}
-        onChange={event => { setRole(event.target.value as Role); setConfirmRole(false); save.reset() }}>
+        onChange={event => setRole(event.target.value as Role)}>
         {roles.map(option => <option key={option}>{option}</option>)}
       </select>
-      {confirmRole ? <div className="border rounded p-3">
-        <p>Change {user.fullName}'s role to {role}? Their current sessions will end.</p>
-        <div className="d-flex flex-wrap gap-2">
-          <button className="btn btn-primary" disabled={save.isPending} onClick={() => save.mutate('role')}>Confirm role change</button>
-          <button className="btn btn-outline-secondary" disabled={save.isPending} onClick={() => setConfirmRole(false)}>Keep current role</button>
-        </div>
-      </div> : <button className="btn btn-outline-primary"
-        disabled={save.isPending || (user.roles.length === 1 && user.roles[0] === role)}
-        onClick={() => { save.reset(); setConfirmRole(true) }}>Review role change</button>}
     </div>
-    <label className="form-label" htmlFor="new-user-team">New team</label>
+    <label className="form-label" htmlFor="new-user-team">Assigned team</label>
     <select id="new-user-team" className="form-select mb-2" value={teamId} disabled={save.isPending}
       onChange={event => setTeamId(event.target.value)}>
-      <option value="">No team</option>
+      {!user.teamId && <option value="">No team</option>}
       {teams.map(team => <option value={team.id} key={team.id}>{team.name}</option>)}
     </select>
     <div className="d-flex flex-wrap gap-2">
-      <button className="btn btn-outline-primary" disabled={save.isPending || confirmRole || teamId === (user.teamId ?? '')}
-        onClick={() => save.mutate('team')}>Save team assignment</button>
+      <button className="btn btn-outline-primary" disabled={save.isPending || (!roleChanged && !teamChanged)}
+        onClick={() => save.mutate()}>Save user</button>
       <button className="btn btn-outline-secondary" disabled={save.isPending} onClick={close}>Close</button>
+      {savedTeamId && <button className="btn btn-outline-danger" type="button" disabled={save.isPending}
+        aria-label={`Remove ${user.fullName} from their team`} onClick={onRemove}>Remove</button>}
     </div>
   </section>
 }
 
-function ManagerAssignment({ team, close, updated }: { team: Team; close: () => void; updated: (message: string) => void }) {
+function ManagerAssignment({ team, close, updated, onRemove }: {
+  team: Team; close: () => void; updated: (message: string) => void; onRemove: () => void
+}) {
   const [managerId, setManagerId] = useState(team.managerId ?? '')
   const candidates = useQuery({ queryKey: ['admin', 'manager-options', team.id],
     queryFn: ({ signal }) => getAdminItems('users', { teamId: team.id, role: 'Manager' }, signal) })
@@ -176,7 +243,9 @@ function ManagerAssignment({ team, close, updated }: { team: Team; close: () => 
       <label className="form-label" htmlFor="team-manager">Team manager</label>
       <select autoFocus id="team-manager" className="form-select mb-2" value={managerId} disabled={save.isPending}
         onChange={event => setManagerId(event.target.value)}>
-        <option value="">No manager</option>
+        <option value="">Unassigned</option>
+        {team.managerId && !candidates.data.some(candidate => candidate.id === team.managerId) &&
+          <option value={team.managerId}>{team.managerFullName ?? 'Current manager'}</option>}
         {candidates.data.map(candidate => <option value={candidate.id} key={candidate.id}>{candidate.fullName}</option>)}
       </select>
       {!candidates.data.length && <p className="text-body-secondary small">Assign someone with the Manager role to this team first.</p>}
@@ -185,6 +254,8 @@ function ManagerAssignment({ team, close, updated }: { team: Team; close: () => 
       <button className="btn btn-primary" disabled={!candidates.data || save.isPending || managerId === (team.managerId ?? '')}
         onClick={() => save.mutate()}>Save manager</button>
       <button className="btn btn-outline-secondary" disabled={save.isPending} onClick={close}>Close</button>
+      <button className="btn btn-outline-danger" type="button" disabled={save.isPending}
+        aria-label={`Delete ${team.name}`} onClick={onRemove}>Remove</button>
     </div>
   </section>
 }
