@@ -32,4 +32,14 @@ public sealed class AmenitiesController(ICatalogService catalog) : ControllerBas
     [Authorize(Policy = AuthConfiguration.AdminAccess)]
     public Task<AmenityDetails> Update(Guid amenityId, SaveAmenityRequest request, CancellationToken cancellationToken) =>
         catalog.SaveAmenityAsync(amenityId, request, cancellationToken);
+
+    [HttpDelete("{amenityId:guid}")]
+    [Authorize(Policy = AuthConfiguration.AdminAccess)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(Guid amenityId, CancellationToken cancellationToken)
+    {
+        await catalog.DeleteAmenityAsync(amenityId, cancellationToken);
+        return NoContent();
+    }
 }
