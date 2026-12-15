@@ -10,7 +10,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/States'
 import { invalidateBookingViews } from '../hooks/bookingQueries'
 import { errorMessage } from '../services/apiClient'
 import { createBooking, createRecurring, getBooking, getCatalog, getResource, updateBooking } from '../services/bookingApi'
-import { canChangeBooking, formatDateTime, localDateTimeInput, parseLocalDateTime } from '../services/bookingDates'
+import { canChangeBooking, localDateTimeInput, parseLocalDateTime } from '../services/bookingDates'
 import type { Booking, RecurringBookingResult, Resource, SaveBooking } from '../types/bookings'
 
 const formSchema = z.object({
@@ -22,6 +22,23 @@ const formSchema = z.object({
 }).refine(({ start, end }) => new Date(end) > new Date(start), {
   path: ['end'], message: 'End time must be after start time.',
 })
+
+const occurrenceDateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+const occurrenceTimeFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+
+function formatOccurrence(startTimeUtc: string, endTimeUtc: string) {
+  const start = new Date(startTimeUtc)
+  const end = new Date(endTimeUtc)
+  const isSameDate = start.toDateString() === end.toDateString()
+  const time = isSameDate
+    ? occurrenceTimeFormat.formatRange(start, end).replace(/[–—]/g, '-')
+    : `${occurrenceTimeFormat.format(start)} - ${occurrenceTimeFormat.format(end)}`
+
+  return {
+    date: occurrenceDateFormat.formatRange(start, end),
+    time: time.replace(/:00(?=\D|$)/g, ''),
+  }
+}
 
 type BookingFields = z.infer<typeof formSchema>
 
@@ -103,26 +120,48 @@ function BookingForm({ booking, resources, initial }: { booking?: Booking; resou
   })
 
   if (series) {
+    const summary = [
+      { count: series.occurrences.filter(occurrence => occurrence.booking?.status === 2).length, label: 'confirmed' },
+      { count: series.occurrences.filter(occurrence => occurrence.booking?.status === 1).length, label: 'pending approval' },
+      { count: series.occurrences.filter(occurrence => !occurrence.booking).length, label: 'not booked' },
+    ].filter(result => result.count > 0)
+
     return (
       <>
         <PageHeading title="Recurring booking results" />
         <div className="wbp-panel p-3 p-md-4">
-          <p role="status">{series.occurrences.filter(occurrence => occurrence.booking).length} of {series.occurrences.length} occurrences booked.</p>
-          <ol className="list-group list-group-numbered">
-            {series.occurrences.map(occurrence => (
-              <li className="list-group-item" key={occurrence.number}>
-                <strong>{formatDateTime(occurrence.startTimeUtc)} to {formatDateTime(occurrence.endTimeUtc)}</strong>
-                <div className="d-flex flex-wrap gap-2 align-items-center mt-1">
-                  {occurrence.booking ? (
-                    <><StatusBadge status={occurrence.booking.status} resourceType={resources[0].type} /><Link to={`/bookings/${occurrence.booking.id}`}>View booking</Link></>
-                  ) : (
-                    <><span className="badge text-bg-danger">{occurrence.error === 'Conflict' ? 'Conflict' : 'Not booked'}</span>
-                      <span>{occurrence.message ?? 'This occurrence could not be booked.'}</span></>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ol>
+          <p role="status">{summary.map(result => `${result.count} ${result.label}`).join(' · ')}</p>
+          <div className="table-responsive">
+            <table className="table align-middle mb-0">
+              <caption className="visually-hidden">Results for each weekly occurrence</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Time</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                {series.occurrences.map(occurrence => {
+                  const { date, time } = formatOccurrence(occurrence.startTimeUtc, occurrence.endTimeUtc)
+                  return (
+                    <tr key={occurrence.number}>
+                      <th scope="row" className="text-nowrap">{date}</th>
+                      <td className="text-nowrap">{time}</td>
+                      <td>{occurrence.booking
+                        ? <StatusBadge status={occurrence.booking.status} resourceType={resources[0].type} />
+                        : <span className="badge text-bg-danger">Not booked</span>}</td>
+                      <td>{occurrence.booking
+                        ? <Link to={`/bookings/${occurrence.booking.id}`} aria-label={`View booking for ${date}`}>View</Link>
+                        : occurrence.message?.trim() || (occurrence.error === 'Conflict'
+                          ? 'A booking conflict prevented this occurrence.' : 'This occurrence could not be booked.')}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
           <Link className="btn btn-outline-primary mt-3" to="/bookings">My bookings</Link>
         </div>
       </>
