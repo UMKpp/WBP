@@ -80,20 +80,11 @@ export const setResourceActive = (id: string, isActive: boolean) =>
 export const setUserRole = (id: string, role: Role) =>
   authenticatedRequest<void>(`users/${encodeURIComponent(id)}/role`, { method: 'PUT', body: { role } })
 
-export const setUserTeam = (id: string, teamId: string | null) =>
-  authenticatedRequest<void>(`users/${encodeURIComponent(id)}/team`, { method: 'PUT', body: { teamId } })
-
 export const updateUserProfile = (id: string, profile: { fullName: string; email: string }) =>
   authenticatedRequest<void>(`users/${encodeURIComponent(id)}/profile`, { method: 'PUT', body: profile })
 
 export const deleteUser = (id: string) =>
   authenticatedRequest<void>(`users/${encodeURIComponent(id)}`, { method: 'DELETE' })
-
-export const setTeamManager = (id: string, managerId: string | null) =>
-  authenticatedRequest<void>(`teams/${encodeURIComponent(id)}/manager`, { method: 'PUT', body: { managerId } })
-
-export const deleteTeam = (id: string) =>
-  authenticatedRequest<void>(`teams/${encodeURIComponent(id)}`, { method: 'DELETE' })
 
 export const getPolicy = (signal?: AbortSignal) => authenticatedRequest<PolicySettings>('booking-policy', { signal })
 
@@ -102,5 +93,3 @@ export const savePolicy = (body: PolicySettings) =>
 
 export const createAdminUser = (body: { fullName: string; email: string; password: string }) =>
   authenticatedRequest<void>('users', { method: 'POST', body })
-
-export const createTeam = (name: string) => authenticatedRequest<Team>('teams', { method: 'POST', body: { name } })
