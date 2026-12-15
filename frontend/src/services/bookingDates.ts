@@ -2,6 +2,19 @@ const dateTimeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium',
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 
+export const millisecondsPerMinute = 60_000
+export const millisecondsPerDay = 24 * 60 * millisecondsPerMinute
+export const lastSupportedBookingTime = new Date(9999, 11, 31, 23, 59).getTime()
+
+export function nextBookingMinute(now: number) {
+  return Math.ceil(now / millisecondsPerMinute) * millisecondsPerMinute
+}
+
+export function latestBookingStart(now: number, maximumDaysAhead: number, occurrenceCount = 1) {
+  const recurrenceOffset = (occurrenceCount - 1) * 7 * millisecondsPerDay
+  return Math.min(now + maximumDaysAhead * millisecondsPerDay, lastSupportedBookingTime) - recurrenceOffset
+}
+
 export const formatDate = (value: string) => dateFormat.format(new Date(value))
 export const formatDateTime = (value: string) => dateTimeFormat.format(new Date(value))
 export const formatTime = (value: string) => timeFormat.format(new Date(value))
