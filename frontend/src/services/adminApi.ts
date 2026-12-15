@@ -86,7 +86,8 @@ export const updateUserProfile = (id: string, profile: { fullName: string; email
 export const deleteUser = (id: string) =>
   authenticatedRequest<void>(`users/${encodeURIComponent(id)}`, { method: 'DELETE' })
 
-export const getPolicy = (signal?: AbortSignal) => authenticatedRequest<PolicySettings>('booking-policy', { signal })
+export const getPolicy = (signal?: AbortSignal) =>
+  authenticatedRequest<PolicySettings & { maximumWeeklyRecurrenceOccurrences: number }>('booking-policy', { signal })
 
 export const savePolicy = (body: PolicySettings) =>
   authenticatedRequest<PolicySettings>('booking-policy', { method: 'PUT', body })
