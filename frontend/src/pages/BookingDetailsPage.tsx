@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useParams } from 'react-router'
 import { z } from 'zod'
 import { BookingStatusLabel, PageHeading, Pagination, StatusBadge } from '../components/BookingUi'
-import { EmptyState, ErrorState, LoadingState } from '../components/States'
+import { BookingSuccessAlert, EmptyState, ErrorState, LoadingState } from '../components/States'
 import { useAuth } from '../hooks/useAuth'
 import { invalidateBookingViews } from '../hooks/bookingQueries'
 import { errorMessage } from '../services/apiClient'
@@ -92,12 +92,12 @@ export function BookingDetailsPage() {
   }
   const details = booking.data
   const period = formatBookingPeriod(details.startTimeUtc, details.endTimeUtc)
-  const notice: unknown = location.state?.notice
+  const notice: unknown = cancelled ? 'Booking cancelled.' : location.state?.notice
   const ownId = auth.status === 'authenticated' ? auth.user.id : null
   return (
     <>
       <PageHeading title="Booking details"><Link className="btn btn-outline-secondary" to="/bookings">My bookings</Link></PageHeading>
-      {(cancelled || typeof notice === 'string') && <p className="alert alert-success" role="status">{cancelled ? 'Booking cancelled.' : String(notice)}</p>}
+      {typeof notice === 'string' && <BookingSuccessAlert key={`${location.key}-${notice}`} message={notice} />}
       <section className="wbp-panel p-3 p-md-4 mb-4">
         <div className="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
           <h2 className="h4 mb-0 text-break">{details.resourceName}</h2><StatusBadge status={details.status} resourceId={details.resourceId} />
