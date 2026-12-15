@@ -7,10 +7,10 @@ import { errorMessage } from '../services/apiClient'
 import { getAdminPage } from '../services/adminApi'
 
 const summaryCards = [
-  { label: 'Total offices', icon: 'building' },
-  { label: 'Active resources', icon: 'chair' },
-  { label: 'Inactive resources', icon: 'inactive' },
-  { label: 'Total users', icon: 'users' },
+  { label: 'Total offices', icon: 'building', path: '/admin/offices' },
+  { label: 'Active resources', icon: 'chair', path: '/admin/resources?isActive=true' },
+  { label: 'Inactive resources', icon: 'inactive', path: '/admin/resources?isActive=false' },
+  { label: 'Total users', icon: 'users', path: '/admin/users' },
 ] as const
 
 const quickActions = [
@@ -33,15 +33,14 @@ export function AdminDashboardPage() {
   return (
     <div className="wbp-dashboard">
       <header className="mb-4">
-        <h1 className="mb-2">Admin dashboard</h1>
-        <p className="wbp-dashboard-muted mb-0">Manage your workspace, resources and users.</p>
+        <h1 className="mb-0">Admin Dashboard</h1>
       </header>
       {summary.isPending && <LoadingState message="Loading workspace counts..." />}
       {summary.isError && <ErrorState message={errorMessage(summary.error)} retry={() => { void summary.refetch() }} />}
       {summary.data && (
         <dl className="wbp-dashboard-grid mb-4">
-          {summaryCards.map(({ label, icon }, index) => (
-            <DashboardSummaryCard key={label} label={label} icon={icon} count={summary.data[index]} />
+          {summaryCards.map(({ label, icon, path }, index) => (
+            <DashboardSummaryCard key={label} label={label} icon={icon} count={summary.data[index]} to={path} />
           ))}
         </dl>
       )}
