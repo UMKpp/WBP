@@ -1,5 +1,5 @@
 import { WorkspaceIcon } from '../components/WorkspaceIcon'
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { AdminUserForm, TeamForm } from '../components/AdminCreationForms'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AdminSearch, AdminTable } from '../components/AdminUi'
@@ -10,6 +10,7 @@ import { deleteTeam, getAdminItems, getAdminPage, setTeamManager, setUserRole, s
 import type { AdminUser, Team } from '../services/adminApi'
 import { errorMessage } from '../services/apiClient'
 import type { Role } from '../types/auth'
+import type { Page } from '../types/bookings'
 
 const roles: Role[] = ['Employee', 'Manager', 'Admin']
 
@@ -32,7 +33,17 @@ export function AdminUsersPage() {
     queryFn: ({ signal }) => getAdminPage('users', { page, search, role, teamId }, signal) })
   const teamOptions = useQuery({ queryKey: ['admin', 'team-options'], queryFn: ({ signal }) => getAdminItems('teams', {}, signal) })
   const teams = useQuery({ queryKey: ['admin', 'teams', teamPage, teamSearch],
-    queryFn: ({ signal }) => getAdminPage('teams', { page: teamPage, search: teamSearch }, signal) })
+    queryFn: async ({ signal }) => {
+      const result = await getAdminPage('teams', { page: teamPage, search: teamSearch }, signal)
+      if (!result.items.some(option => option.managerId && !option.managerFullName)) return result
+
+      const managers = await getAdminItems('users', { role: 'Manager' }, signal)
+      const managerNames = new Map(managers.map(manager => [manager.id, manager.fullName]))
+      return { ...result, items: result.items.map(option => ({
+        ...option,
+        managerFullName: option.managerFullName ?? managerNames.get(option.managerId ?? '') ?? null,
+      })) }
+    } })
 
   const removeAssignment = useMutation({
     mutationFn: (assignment: Removal) => assignment.kind === 'user'
@@ -229,11 +240,21 @@ function UserAssignments({ user, teams, close, updated, onRemove }: {
 function ManagerAssignment({ team, close, updated, onRemove }: {
   team: Team; close: () => void; updated: (message: string) => void; onRemove: () => void
 }) {
+  const client = useQueryClient()
   const [managerId, setManagerId] = useState(team.managerId ?? '')
   const candidates = useQuery({ queryKey: ['admin', 'manager-options', team.id],
     queryFn: ({ signal }) => getAdminItems('users', { teamId: team.id, role: 'Manager' }, signal) })
   const save = useMutation({ mutationFn: () => setTeamManager(team.id, managerId || null),
-    onSuccess: () => updated('Team manager updated.') })
+    onSuccess: () => {
+      const managerFullName = candidates.data?.find(candidate => candidate.id === managerId)?.fullName ?? null
+      client.setQueriesData<Page<Team>>({ queryKey: ['admin', 'teams'] }, result => result && ({
+        ...result,
+        items: result.items.map(option => option.id === team.id
+          ? { ...option, managerId: managerId || null, managerFullName }
+          : option),
+      }))
+      updated('Team manager updated.')
+    } })
   return <section className="wbp-panel wbp-auth-panel p-3 mb-4" aria-label="Manage team manager">
     <h2 className="h5">Manager for {team.name}</h2>
     {candidates.isPending && <LoadingState message="Loading eligible managers..." />}
