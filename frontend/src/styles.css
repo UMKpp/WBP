@@ -111,7 +111,6 @@ h1:is(.h2, .display-5) { font-size: var(--wbp-page-heading-size); }
 .wbp-public-content .text-body-secondary,
 .wbp-public-content .form-text { color: var(--bs-body-color) !important; }
 .wbp-home-summary { background: rgb(255 255 255 / 25%); }
-.wbp-role { background: #edf2fa; color: var(--wbp-accent-dark); padding: .3rem .65rem; border-radius: .4rem; font-size: var(--wbp-badge-size); }
 .wbp-auth-panel { max-width: 32rem; }
 .wbp-password-feedback .d-flex > span {
   flex: 1;
