@@ -1,9 +1,11 @@
 ﻿import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { canAccess } from '../auth/roles'
 import { signOut } from '../auth/session'
 import { useAuth } from '../hooks/useAuth'
 import { errorMessage } from '../services/apiClient'
+import { getNotifications } from '../services/bookingApi'
 import type { Role } from '../types/auth'
 import { WorkspaceIcon, type WorkspaceIconName } from './WorkspaceIcon'
 import { AdminNavigation } from './AdminNavigation'
@@ -23,6 +25,14 @@ export function WorkspaceLayout() {
   const [desktopMenuOpen, setDesktopMenuOpen] = useState(true)
   const [signingOut, setSigningOut] = useState(false)
   const [logoutError, setLogoutError] = useState('')
+  const unreadNotifications = useQuery({
+    queryKey: ['notifications', 1, true],
+    queryFn: ({ signal }) => getNotifications(1, true, signal),
+    enabled: auth.status === 'authenticated',
+    refetchInterval: 30_000,
+  })
+  const unreadCount = unreadNotifications.data?.totalCount ?? 0
+
   if (auth.status !== 'authenticated') return null
 
   const user = auth.user
@@ -92,7 +102,6 @@ export function WorkspaceLayout() {
                   <NavLink to="/availability" className="nav-link" onClick={() => setMenuOpen(false)}><WorkspaceIcon name="search" /> Find a workspace</NavLink>
                   <NavLink to="/bookings" className="nav-link" onClick={() => setMenuOpen(false)}><WorkspaceIcon name="booking" /> My bookings</NavLink>
                   <NavLink to="/calendar" className="nav-link" onClick={() => setMenuOpen(false)}><WorkspaceIcon name="calendar" /> Booking calendar</NavLink>
-                  <NavLink to="/notifications" className="nav-link" onClick={() => setMenuOpen(false)}><WorkspaceIcon name="notifications" /> Notifications</NavLink>
                 </>
               )}
             </>}
@@ -111,6 +120,12 @@ export function WorkspaceLayout() {
           <Outlet />
         </main>
       </div>
+      <Link to="/notifications" className="wbp-notification-bell"
+        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+        onClick={() => setMenuOpen(false)}>
+        <WorkspaceIcon name="notifications" />
+        {unreadCount > 0 && <span className="wbp-notification-count" aria-hidden="true">{unreadCount}</span>}
+      </Link>
     </>
   )
 }
