@@ -126,18 +126,18 @@ function UserEditor({ user, close, updated, onRemove }: {
   const roleChanged = role !== assignedRole
   const save = useMutation({
     mutationFn: async (profile: UserProfile) => {
-      const savedFields: string[] = []
+      let profileSaved = false
       try {
         if (profile.fullName !== savedProfile.fullName || profile.email !== savedProfile.email) {
           await updateUserProfile(user.id, profile)
           setSavedProfile(profile)
-          savedFields.push('name and email')
+          profileSaved = true
         }
         // Save the role last because it can revoke the signed-in administrator's session.
         if (roleChanged) await setUserRole(user.id, role)
       } catch (error) {
-        if (savedFields.length) refreshAdminData(client)
-        const savedMessage = savedFields.length ? `Saved ${savedFields.join(' and ')}. ` : ''
+        if (profileSaved) refreshAdminData(client)
+        const savedMessage = profileSaved ? 'Saved name and email. ' : ''
         throw new Error(`${savedMessage}${errorMessage(error)}`)
       }
     },
