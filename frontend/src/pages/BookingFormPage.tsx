@@ -210,7 +210,8 @@ function BookingForm({ booking, resources, initial }: { booking?: Booking; resou
           return
         }
         if (start > latestBookingStart(submittedAt, settings.maximumDaysAheadToBook, repeats)) {
-          setError('start', { message: `All occurrences must start within ${settings.maximumDaysAheadToBook} days.` })
+          const subject = repeats > 1 ? 'All occurrences' : 'The booking'
+          setError('start', { message: `${subject} must start within ${settings.maximumDaysAheadToBook} days.` })
           return
         }
         if (end > latestSupportedEnd || end - start > maximumDuration * millisecondsPerMinute) {
