@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PageHeading, Pagination } from '../components/BookingUi'
 import { BookingSuccessAlert, EmptyState, ErrorState, LoadingState } from '../components/States'
-import { TeamBookingList, teamBookingEmptyHint } from '../components/TeamBookingList'
+import { TeamBookingList } from '../components/TeamBookingList'
 import { WorkspaceIcon } from '../components/WorkspaceIcon'
 import { invalidateBookingViews } from '../hooks/bookingQueries'
 import { useAuth } from '../hooks/useAuth'
@@ -15,7 +15,7 @@ const pageSize = 20
 
 export function BookingApprovalsPage() {
   const [page, setPage] = useState(1)
-  const [confirmation, setConfirmation] = useState<TeamBooking>()
+  const [rejectionBookingId, setRejectionBookingId] = useState<string>()
   const [reason, setReason] = useState('')
   const [notice, setNotice] = useState('')
   const queryClient = useQueryClient()
@@ -39,13 +39,13 @@ export function BookingApprovalsPage() {
     onSuccess: (_, { bookingId, decision }) => {
       queryClient.setQueryData<TeamBooking[]>(approvalQueryKey, bookings =>
         bookings?.filter(item => item.booking.id !== bookingId))
-      setConfirmation(undefined)
+      setRejectionBookingId(undefined)
       setNotice(decision === 1 ? 'Booking approved.' : 'Booking rejected.')
       invalidateBookingViews(queryClient)
     },
     onError: error => {
       if (error instanceof ApiError && (error.status === 404 || error.status === 409)) {
-        setConfirmation(undefined)
+        setRejectionBookingId(undefined)
         invalidateBookingViews(queryClient)
       }
     },
@@ -69,7 +69,7 @@ export function BookingApprovalsPage() {
                 const { booking, userId } = item
                 if (userId === managerId) return <p className="small text-body-secondary mb-0 mt-2">You cannot decide on your own booking.</p>
                 if (Date.parse(booking.startTimeUtc) <= Date.now()) return <p className="small text-body-secondary mb-0 mt-2">This booking has already started.</p>
-                if (confirmation?.booking.id === booking.id) {
+                if (rejectionBookingId === booking.id) {
                   return <form className="border rounded p-3 mt-3" aria-label={`Reject booking for ${item.fullName}`}
                     onSubmit={event => {
                       event.preventDefault()
@@ -84,14 +84,14 @@ export function BookingApprovalsPage() {
                         {save.isPending ? 'Submitting...' : 'Confirm rejection'}
                       </button>
                       <button className="btn btn-outline-secondary" type="button" disabled={save.isPending}
-                        onClick={() => setConfirmation(undefined)}>Go back</button>
+                        onClick={() => setRejectionBookingId(undefined)}>Go back</button>
                     </div>
                   </form>
                 }
                 return <div className="d-flex flex-wrap gap-2 mt-2">
                   <button type="button" className="btn btn-sm btn-outline-primary" disabled={save.isPending}
                     onClick={() => {
-                      setConfirmation(undefined)
+                      setRejectionBookingId(undefined)
                       setNotice('')
                       save.mutate({ bookingId: booking.id, decision: 1, reason: '' })
                     }}><WorkspaceIcon name="approved" /> Approve</button>
@@ -100,14 +100,14 @@ export function BookingApprovalsPage() {
                       save.reset()
                       setNotice('')
                       setReason('')
-                      setConfirmation(item)
+                      setRejectionBookingId(booking.id)
                     }}><WorkspaceIcon name="rejected" /> Reject</button>
                 </div>
               }} />
             </section>
-          ) : <EmptyState title="No pending approval requests">{teamBookingEmptyHint}</EmptyState>}
+          ) : <EmptyState title="No pending approval requests" />}
           <Pagination result={{ items: visibleBookings, page: visiblePage, pageSize, totalCount }}
-            changePage={next => { if (!save.isPending) { setConfirmation(undefined); setPage(next) } }} label="Approval pages" />
+            changePage={next => { if (!save.isPending) { setRejectionBookingId(undefined); setPage(next) } }} label="Approval pages" />
         </>
       )}
     </>
