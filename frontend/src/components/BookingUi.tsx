@@ -1,9 +1,11 @@
+import { useQuery } from '@tanstack/react-query'
 import { WorkspaceIcon } from './WorkspaceIcon'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { formatDate, formatDateTime } from '../services/bookingDates'
+import { getResource } from '../services/bookingApi'
 import { bookingStatuses } from '../types/bookings'
-import type { Booking, BookingStatus, Page } from '../types/bookings'
+import type { Booking, BookingStatus, Page, ResourceType } from '../types/bookings'
 
 const statusClasses: Record<BookingStatus, string> = {
   1: 'text-warning-emphasis bg-warning-subtle',
@@ -13,8 +15,24 @@ const statusClasses: Record<BookingStatus, string> = {
   5: 'text-primary-emphasis bg-primary-subtle',
 }
 
-export function StatusBadge({ status }: { status: BookingStatus }) {
-  return <span className={`badge rounded-pill ${statusClasses[status]}`}>{bookingStatuses[status]}</span>
+interface BookingStatusProps {
+  status: BookingStatus
+  resourceId?: string
+  resourceType?: ResourceType
+}
+
+export function BookingStatusLabel({ status, resourceId, resourceType }: BookingStatusProps) {
+  const resource = useQuery({
+    queryKey: ['catalog', 'resource', resourceId],
+    queryFn: ({ signal }) => getResource(resourceId!, signal),
+    enabled: status === 2 && resourceType === undefined && !!resourceId,
+    staleTime: 60_000,
+  })
+  return status === 2 && (resourceType ?? resource.data?.type) === 2 ? 'Booked' : bookingStatuses[status]
+}
+
+export function StatusBadge(props: BookingStatusProps) {
+  return <span className={`badge rounded-pill ${statusClasses[props.status]}`}><BookingStatusLabel {...props} /></span>
 }
 
 export function PageHeading({ title, children }: {
@@ -43,7 +61,7 @@ export function BookingList({ bookings, dateOnly = false }: { bookings: Booking[
                 {dateOnly ? formatDate(booking.startTimeUtc) : `${formatDateTime(booking.startTimeUtc)} to ${formatDateTime(booking.endTimeUtc)}`}
               </div>
             </div>
-            <StatusBadge status={booking.status} />
+            <StatusBadge status={booking.status} resourceId={booking.resourceId} />
           </div>
         </li>
       ))}
