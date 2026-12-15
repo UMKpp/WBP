@@ -1,4 +1,5 @@
 using System.Text.Json;
+using WBP.Application.Administration;
 using WBP.Domain.Entities;
 using WBP.Domain.Enums;
 
@@ -7,6 +8,9 @@ namespace WBP.Application.Bookings;
 public sealed class BookingService(IBookingStore store, TimeProvider clock)
 {
     public const string OverlapMessage = "The resource is already booked during the requested period.";
+
+    public Task<PageResult<UpcomingBookingDetails>> ListUpcomingBookingsAsync(PageQuery query, CancellationToken cancellationToken) =>
+        store.ListUpcomingBookingsAsync(query, clock.GetUtcNow().UtcDateTime, cancellationToken);
 
     public async Task<IReadOnlyList<ResourceAvailability>> SearchAsync(AvailabilityQuery query,
         CancellationToken cancellationToken)
