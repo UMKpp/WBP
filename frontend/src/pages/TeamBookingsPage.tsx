@@ -2,7 +2,7 @@
 import { Link, useSearchParams } from 'react-router'
 import { PageHeading, Pagination } from '../components/BookingUi'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
-import { TeamBookingList, teamBookingEmptyHint } from '../components/TeamBookingList'
+import { TeamBookingList } from '../components/TeamBookingList'
 import { errorMessage } from '../services/apiClient'
 import { getTeamBookings } from '../services/managerApi'
 import { bookingStatuses } from '../types/bookings'
@@ -45,7 +45,7 @@ export function TeamBookingsPage() {
         <>
           {team.data.items.length
             ? <section className="wbp-panel px-3 px-md-4"><TeamBookingList items={team.data.items} /></section>
-            : <EmptyState title="No matching team bookings">{status ? 'Try another status filter.' : teamBookingEmptyHint}</EmptyState>}
+            : <EmptyState title="No bookings found" />}
           <Pagination result={team.data} changePage={changePage} label="Team booking pages" />
         </>
       )}
