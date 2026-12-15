@@ -63,7 +63,7 @@ export function saveAdminRecord(path: 'offices' | 'floors' | 'amenities' | 'reso
   return authenticatedRequest<unknown>(id ? `${path}/${encodeURIComponent(id)}` : path, { method: id ? 'PUT' : 'POST', body })
 }
 
-export const deleteAdminRecord = (path: 'offices' | 'floors', id: string) =>
+export const deleteAdminRecord = (path: 'offices' | 'floors' | 'resources' | 'amenities', id: string) =>
   authenticatedRequest<void>(`${path}/${encodeURIComponent(id)}`, { method: 'DELETE' })
 
 export const setResourceActive = (id: string, isActive: boolean) =>
