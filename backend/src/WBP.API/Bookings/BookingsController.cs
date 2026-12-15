@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WBP.API.Authentication;
+using WBP.Application.Administration;
 using WBP.Application.Bookings;
 
 namespace WBP.API.Bookings;
@@ -26,6 +27,11 @@ public sealed class BookingsController(BookingService bookings) : ControllerBase
     [HttpGet]
     public Task<BookingPage> List([FromQuery] BookingListQuery query, CancellationToken cancellationToken) =>
         bookings.ListAsync(UserId, query, isHistory: false, cancellationToken);
+
+    [HttpGet("/api/v1/admin/bookings/upcoming")]
+    [Authorize(Policy = AuthConfiguration.AdminAccess)]
+    public Task<PageResult<UpcomingBookingDetails>> ListUpcoming([FromQuery] PageQuery query, CancellationToken cancellationToken) =>
+        bookings.ListUpcomingBookingsAsync(query, cancellationToken);
 
     [HttpPost("recurring")]
     public Task<RecurringBookingResult> CreateRecurring(RecurringBookingRequest request, CancellationToken cancellationToken) =>
