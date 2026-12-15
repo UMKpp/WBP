@@ -1,7 +1,7 @@
 ﻿import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { PageHeading, StatusBadge } from '../components/BookingUi'
+import { StatusBadge } from '../components/BookingUi'
 import { ErrorState, LoadingState } from '../components/States'
 import { errorMessage } from '../services/apiClient'
 import { getCalendarBookings } from '../services/bookingApi'
@@ -62,7 +62,6 @@ export function CalendarPage() {
   ]
 
   return <section className="wbp-calendar-page">
-    <PageHeading title="Booking calendar" />
     <div className="wbp-calendar-selectors d-flex flex-wrap gap-2 mb-4">
       {selectors.map(field => <label className="form-label" key={field.label}>{field.label}
         <input className="form-control" type="number" min={field.min} max={field.max} step={1}
