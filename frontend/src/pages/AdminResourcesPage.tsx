@@ -6,10 +6,10 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { AdminField, AdminSearch, AdminTable, wholeNumber } from '../components/AdminUi'
 import { validateForm } from '../components/AuthForm'
-import { PageHeading, Pagination } from '../components/BookingUi'
+import { PageHeading } from '../components/BookingUi'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
 import { refreshAdminData } from '../hooks/adminQueries'
-import { getAdminItems, getAdminPage, saveAdminRecord, setResourceActive } from '../services/adminApi'
+import { getAdminItems, saveAdminRecord, setResourceActive } from '../services/adminApi'
 import type { AdminResource } from '../services/adminApi'
 import { errorMessage } from '../services/apiClient'
 import type { CatalogItem } from '../types/bookings'
@@ -19,7 +19,6 @@ const initialFilters = { search: '', officeId: '', type: '1', isActive: 'true' }
 
 export function AdminResourcesPage() {
   const client = useQueryClient()
-  const [page, setPage] = useState(1)
   const [searchParams] = useSearchParams()
   const initialStatus = searchParams.get('isActive')
   const [filters, setFilters] = useState(() => initialStatus === 'true' || initialStatus === 'false'
@@ -27,8 +26,8 @@ export function AdminResourcesPage() {
   const location = useLocation()
   const [editing, setEditing] = useState<AdminResource | 'new' | undefined>(location.state?.create === true ? 'new' : undefined)
   const [notice, setNotice] = useState('')
-  const resources = useQuery({ queryKey: ['admin', 'resources', page, filters],
-    queryFn: ({ signal }) => getAdminPage('resources', { ...filters, page }, signal) })
+  const resources = useQuery({ queryKey: ['admin', 'resources', filters],
+    queryFn: ({ signal }) => getAdminItems('resources', filters, signal) })
   const offices = useQuery({ queryKey: ['admin', 'office-options'], queryFn: ({ signal }) => getAdminItems('offices', {}, signal) })
   const floors = useQuery({ queryKey: ['admin', 'floor-options'], queryFn: ({ signal }) => getAdminItems('floors', {}, signal) })
   const amenities = useQuery({ queryKey: ['admin', 'amenity-options'], queryFn: ({ signal }) => getAdminItems('amenities', {}, signal) })
@@ -36,16 +35,14 @@ export function AdminResourcesPage() {
     mutationFn: (resource: AdminResource) => setResourceActive(resource.id, !resource.isActive),
     onSuccess: (_, resource) => {
       setNotice(`${resource.name} was ${resource.isActive ? 'deactivated' : 'activated'}.`)
-      if (filters.isActive && resources.data?.items.length === 1 && page > 1) setPage(page - 1)
       refreshAdminData(client)
     },
   })
   const officeNames = new Map(offices.data?.map(office => [office.id, office.name]))
-  const floorOptions = floors.data?.map(floor => ({ value: floor.id, label: `${officeNames.get(floor.officeId) ?? 'Office'} — floor ${floor.floorNumber}` })) ?? []
+  const floorOptions = floors.data?.map(floor => ({ value: floor.id, label: `${officeNames.get(floor.officeId) ?? 'Office'} - Floor ${floor.floorNumber}` })) ?? []
   const lookupError = offices.error ?? floors.error ?? amenities.error
 
   function filter(name: keyof typeof initialFilters, value: string) {
-    setPage(1)
     setFilters(current => ({ ...current, [name]: value }))
   }
 
@@ -54,6 +51,42 @@ export function AdminResourcesPage() {
     { key: 'type', label: 'Resource type', all: null, values: resourceTypes },
     { key: 'isActive', label: 'Active status', all: null, values: [{ value: 'true', label: 'Active' }, { value: 'false', label: 'Inactive' }] },
   ] as const
+
+  const desks = resources.data?.filter(resource => resource.type === 2) ?? []
+  const floorNumbers = new Map(floors.data?.map(floor => [floor.id, floor.floorNumber]))
+  const rooms = (resources.data ?? []).filter(resource => resource.type === 1).sort((first, second) =>
+    (officeNames.get(first.officeId) ?? first.officeId).localeCompare(officeNames.get(second.officeId) ?? second.officeId) ||
+    (floorNumbers.get(first.floorId) ?? 0) - (floorNumbers.get(second.floorId) ?? 0) ||
+    first.name.localeCompare(second.name))
+  const deskOffices = [...new Set(desks.map(desk => desk.officeId))].sort((first, second) =>
+    (officeNames.get(first) ?? first).localeCompare(officeNames.get(second) ?? second))
+
+  function renderResourceTable(items: AdminResource[], label: string, isDeskTable = false) {
+    return (
+      <AdminTable headings={isDeskTable ? ['Desk', 'Amenities', 'Status', 'Actions'] : ['Room', 'Location', 'Capacity', 'Amenities', 'Status', 'Actions']} label={label}>
+        {items.map(resource => <tr key={resource.id}>
+          <th scope="row" className="text-break">
+            {resource.name}
+            {isDeskTable && resource.capacity !== 1 && <div className="fw-normal small">Capacity {resource.capacity}</div>}
+          </th>
+          {!isDeskTable && <>
+            <td>{floorOptions.find(floor => floor.value === resource.floorId)?.label ?? officeNames.get(resource.officeId)}</td>
+            <td>{resource.capacity}</td>
+          </>}
+          <td>{resource.amenities.map(amenity => amenity.name).join(', ') || '—'}</td>
+          <td><span className={`badge ${resource.isActive ? 'text-bg-success' : 'text-bg-secondary'}`}>{resource.isActive ? 'Active' : 'Inactive'}</span></td>
+          <td><div className="d-flex flex-wrap gap-1">
+            <button className="btn btn-sm btn-outline-primary" aria-label={`Edit ${resource.name}`}
+              onClick={() => { setEditing(resource); setNotice('') }}><WorkspaceIcon name="edit" /> Edit</button>
+            <button className="btn btn-sm btn-outline-secondary" disabled={changeStatus.isPending}
+              onClick={() => { if (editing !== 'new' && editing?.id === resource.id) setEditing(undefined); changeStatus.mutate(resource) }}>
+              {resource.isActive ? 'Deactivate' : 'Activate'}
+            </button>
+          </div></td>
+        </tr>)}
+      </AdminTable>
+    )
+  }
 
   return <>
     <PageHeading title="Resources"><button className="btn btn-primary" onClick={() => { setEditing('new'); setNotice('') }}><WorkspaceIcon name="add" /> Add resource</button></PageHeading>
@@ -65,7 +98,12 @@ export function AdminResourcesPage() {
     {editing && (offices.isPending || floors.isPending || amenities.isPending) && <LoadingState message="Loading resource options..." />}
     {editing && offices.data && floors.data && amenities.data && (floorOptions.length ? (
       <ResourceForm key={editing === 'new' ? 'new' : editing.id} resource={editing === 'new' ? undefined : editing}
-        floors={floorOptions} amenities={amenities.data} onCancel={() => setEditing(undefined)} onSaved={() => {
+        floors={floorOptions} amenities={amenities.data} isRemoving={changeStatus.isPending}
+        onRemove={editing !== 'new' && editing.isActive ? () => {
+          if (window.confirm(`Remove ${editing.name} from availability? Existing bookings will be kept.`)) {
+            changeStatus.mutate(editing, { onSuccess: () => setEditing(undefined) })
+          }
+        } : undefined} onCancel={() => setEditing(undefined)} onSaved={() => {
           setEditing(undefined); setNotice('Resource saved.'); refreshAdminData(client)
         }} />
     ) : <EmptyState title="Create a floor first">A resource must belong to a floor.</EmptyState>)}
@@ -84,26 +122,39 @@ export function AdminResourcesPage() {
     </div>
     {resources.isPending && <LoadingState />}
     {resources.isError && <ErrorState message={errorMessage(resources.error)} retry={() => { void resources.refetch() }} />}
-    {resources.data && <>
-      {resources.data.items.length ? <AdminTable headings={['Resource', 'Location', 'Status', 'Actions']} label="Resources">
-        {resources.data.items.map(resource => <tr key={resource.id}>
-          <th scope="row" className="text-break">{resource.name}<div className="fw-normal small">
-            {resource.type === 1 ? 'Room' : 'Desk'} · Capacity {resource.capacity}
-          </div><div className="fw-normal small">{resource.amenities.map(amenity => amenity.name).join(', ')}</div></th>
-          <td>{floorOptions.find(floor => floor.value === resource.floorId)?.label ?? officeNames.get(resource.officeId)}</td>
-          <td><span className={`badge ${resource.isActive ? 'text-bg-success' : 'text-bg-secondary'}`}>{resource.isActive ? 'Active' : 'Inactive'}</span></td>
-          <td><div className="d-flex flex-wrap gap-1">
-            <button className="btn btn-sm btn-outline-primary" aria-label={`Edit ${resource.name}`}
-              onClick={() => { setEditing(resource); setNotice('') }}><WorkspaceIcon name="edit" /> Edit</button>
-            <button className="btn btn-sm btn-outline-secondary" disabled={changeStatus.isPending}
-              onClick={() => { if (editing !== 'new' && editing?.id === resource.id) setEditing(undefined); changeStatus.mutate(resource) }}>
-              {resource.isActive ? 'Deactivate' : 'Activate'}
-            </button>
-          </div></td>
-        </tr>)}
-      </AdminTable> : <EmptyState title="No matching resources" />}
-      <Pagination result={resources.data} changePage={setPage} label="Resource pages" />
-    </>}
+    {resources.data?.length === 0 && <EmptyState title="No matching resources" />}
+    {deskOffices.length > 0 && (
+      <div className="row row-cols-1 row-cols-lg-2 g-3 mb-3">
+        {deskOffices.map(officeId => {
+          const officeName = officeNames.get(officeId) ?? 'Office unavailable'
+          const officeDesks = desks.filter(desk => desk.officeId === officeId)
+          const floorIds = [...new Set(officeDesks.map(desk => desk.floorId))]
+            .sort((first, second) => (floorNumbers.get(first) ?? 0) - (floorNumbers.get(second) ?? 0))
+          return (
+            <section className="col" key={officeId}>
+              <h2 className="h5">{officeName}</h2>
+              {floorIds.map(floorId => {
+                const floorNumber = floorNumbers.get(floorId)
+                const heading = floorNumber === undefined ? 'Floor unavailable' : `Floor ${floorNumber}`
+                return (
+                  <div className="mb-3" key={floorId}>
+                    <h3 className="h6">{heading}</h3>
+                    {renderResourceTable(officeDesks.filter(desk => desk.floorId === floorId), `${officeName} ${heading} desks`, true)}
+                  </div>
+                )
+              })}
+            </section>
+          )
+        })}
+      </div>
+    )}
+    {rooms.length > 0 && renderResourceTable(rooms, 'Resources')}
+    <div className="d-flex flex-wrap gap-2 mt-3" role="group" aria-label="Resource type shortcuts">
+      <button className="btn wbp-resource-type-toggle" type="button" aria-pressed={filters.type === '2'}
+        onClick={() => filter('type', '2')}>Desks</button>
+      <button className="btn wbp-resource-type-toggle" type="button" aria-pressed={filters.type === '1'}
+        onClick={() => filter('type', '1')}>Rooms</button>
+    </div>
   </>
 }
 
@@ -116,9 +167,9 @@ const resourceSchema = z.object({
   isActive: z.boolean(),
 })
 
-function ResourceForm({ resource, floors, amenities, onSaved, onCancel }: {
+function ResourceForm({ resource, floors, amenities, isRemoving, onRemove, onSaved, onCancel }: {
   resource?: AdminResource; floors: { value: string; label: string }[]; amenities: CatalogItem[]
-  onSaved: () => void; onCancel: () => void
+  isRemoving: boolean; onRemove?: () => void; onSaved: () => void; onCancel: () => void
 }) {
   type Fields = z.infer<typeof resourceSchema>
   const { register, handleSubmit, setError, formState: { errors } } = useForm<Fields>({ defaultValues: {
@@ -129,7 +180,7 @@ function ResourceForm({ resource, floors, amenities, onSaved, onCancel }: {
     { ...fields, type: Number(fields.type), capacity: Number(fields.capacity) }), onSuccess: onSaved })
   return <form className="wbp-panel wbp-auth-panel p-3 p-md-4 mb-3" noValidate onSubmit={handleSubmit(fields => {
     const valid = validateForm(resourceSchema, fields, setError)
-    if (valid && !save.isPending) save.mutate(valid)
+    if (valid && !save.isPending && !isRemoving) save.mutate(valid)
   })}>
     <h2 className="h5">{resource ? 'Edit resource' : 'Add resource'}</h2>
     {save.isError && <ErrorState message={errorMessage(save.error)} />}
@@ -151,8 +202,10 @@ function ResourceForm({ resource, floors, amenities, onSaved, onCancel }: {
       <input className="form-check-input me-2" type="checkbox" {...register('isActive')} />Active
     </label>
     <div className="d-flex flex-wrap gap-2">
-      <button className="btn btn-primary" type="submit" disabled={save.isPending}><WorkspaceIcon name="save" /> Save resource</button>
-      <button className="btn btn-outline-secondary" type="button" onClick={onCancel} disabled={save.isPending}><WorkspaceIcon name="close" /> Cancel</button>
+      <button className="btn btn-primary" type="submit" disabled={save.isPending || isRemoving}><WorkspaceIcon name="save" /> Save resource</button>
+      <button className="btn btn-outline-secondary" type="button" onClick={onCancel} disabled={save.isPending || isRemoving}><WorkspaceIcon name="close" /> Cancel</button>
+      {onRemove && <button className="btn btn-outline-danger" type="button" onClick={onRemove}
+        disabled={save.isPending || isRemoving}>Remove</button>}
     </div>
   </form>
 }
