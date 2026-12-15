@@ -1,6 +1,6 @@
 ﻿import { authenticatedRequest } from '../auth/session'
 import type { Role } from '../types/auth'
-import type { CatalogItem, Page, Resource, ResourceType } from '../types/bookings'
+import type { Booking, CatalogItem, Page, Resource, ResourceType } from '../types/bookings'
 
 export interface Office extends CatalogItem { location: string }
 export interface Floor { id: string; officeId: string; floorNumber: number }
@@ -29,6 +29,13 @@ export interface ResourceRanking {
   bookingCount: number
 }
 
+interface UpcomingBooking extends Pick<Booking, 'id' | 'resourceName' | 'startTimeUtc' | 'endTimeUtc' | 'status'> {
+  employeeName: string
+  resourceType: ResourceType
+  officeName: string
+  floorNumber: number
+}
+
 interface AdminLists {
   offices: Office
   floors: Floor
@@ -36,6 +43,7 @@ interface AdminLists {
   amenities: CatalogItem
   users: AdminUser
   teams: Team
+  'admin/bookings/upcoming': UpcomingBooking
   'admin/reports/utilization': UtilizationRow
   'admin/reports/most-booked-resources': ResourceRanking
 }
