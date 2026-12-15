@@ -56,7 +56,12 @@ public sealed class AdministrationService(ApplicationDbContext database, UserMan
         }
 
         return DatabasePage.ReadAsync(teams.OrderBy(team => team.Name).ThenBy(team => team.Id)
-            .Select(team => new TeamDetails(team.Id, team.Name) { ManagerId = team.ManagerId }), query, cancellationToken);
+            .Select(team => new TeamDetails(team.Id, team.Name)
+            {
+                ManagerId = team.ManagerId,
+                ManagerFullName = database.Users.Where(user => user.Id == team.ManagerId)
+                    .Select(user => user.FullName).FirstOrDefault()
+            }), query, cancellationToken);
     }
 
     public async Task<TeamDetails> CreateTeamAsync(CreateTeamRequest request, CancellationToken cancellationToken)
@@ -74,6 +79,23 @@ public sealed class AdministrationService(ApplicationDbContext database, UserMan
         await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new TeamDetails(team.Id, team.Name);
+    }
+
+    public async Task DeleteTeamAsync(Guid teamId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        var team = await database.Teams.FindAsync([teamId], cancellationToken)
+            ?? throw new AdministrationException(AdministrationError.NotFound, "Team not found.");
+
+        if (team.ManagerId.HasValue || await database.Users.AnyAsync(user => user.TeamId == teamId, cancellationToken))
+        {
+            throw new AdministrationException(AdministrationError.Conflict,
+                "Unassign the manager and remove all users from this team before deleting it.");
+        }
+
+        database.Teams.Remove(team);
+        await database.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task SetTeamManagerAsync(Guid teamId, SetTeamManagerRequest request, CancellationToken cancellationToken)
