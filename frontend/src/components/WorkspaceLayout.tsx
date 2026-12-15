@@ -100,7 +100,6 @@ export function WorkspaceLayout() {
                 <>
                   <NavLink to="/availability" className="nav-link" onClick={() => setMenuOpen(false)}><WorkspaceIcon name="search" /> Find a workspace</NavLink>
                   <NavLink to="/bookings" className="nav-link" onClick={() => setMenuOpen(false)}><WorkspaceIcon name="booking" /> My bookings</NavLink>
-                  <NavLink to="/calendar" className="nav-link" onClick={() => setMenuOpen(false)}><WorkspaceIcon name="calendar" /> Booking calendar</NavLink>
                 </>
               )}
             </>}
