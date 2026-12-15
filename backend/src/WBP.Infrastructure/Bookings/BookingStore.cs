@@ -4,12 +4,33 @@ using WBP.Application.Administration;
 using WBP.Application.Bookings;
 using WBP.Domain.Entities;
 using WBP.Domain.Enums;
+using WBP.Infrastructure.Administration;
 using WBP.Infrastructure.Persistence;
 
 namespace WBP.Infrastructure.Bookings;
 
 public sealed class BookingStore(ApplicationDbContext database) : IBookingStore
 {
+    public Task<PageResult<UpcomingBookingDetails>> ListUpcomingBookingsAsync(PageQuery query, DateTime nowUtc,
+        CancellationToken cancellationToken)
+    {
+        var bookingOwners = from assignment in database.UserRoles
+            join role in database.Roles on assignment.RoleId equals role.Id
+            where role.Name == WbpRoles.Employee || role.Name == WbpRoles.Manager
+            select assignment.UserId;
+
+        var upcoming = from booking in database.Bookings.AsNoTracking()
+            join user in database.Users on booking.UserId equals user.Id
+            where booking.StartTimeUtc >= nowUtc && bookingOwners.Contains(user.Id) &&
+                (booking.Status == BookingStatus.Pending || booking.Status == BookingStatus.Approved)
+            orderby booking.StartTimeUtc, booking.Id
+            select new UpcomingBookingDetails(booking.Id, user.FullName, booking.Resource.Name, booking.Resource.Type,
+                booking.Resource.Floor.Office.Name, booking.Resource.Floor.FloorNumber, booking.StartTimeUtc,
+                booking.EndTimeUtc, booking.Status);
+
+        return DatabasePage.ReadAsync(upcoming, query, cancellationToken);
+    }
+
     private const int SqliteTriggerConstraint = 1811;
     private const int SqliteBusy = 5;
     private const int SqliteLocked = 6;
