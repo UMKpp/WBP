@@ -75,6 +75,12 @@ export const setUserRole = (id: string, role: Role) =>
 export const setUserTeam = (id: string, teamId: string | null) =>
   authenticatedRequest<void>(`users/${encodeURIComponent(id)}/team`, { method: 'PUT', body: { teamId } })
 
+export const updateUserProfile = (id: string, profile: { fullName: string; email: string }) =>
+  authenticatedRequest<void>(`users/${encodeURIComponent(id)}/profile`, { method: 'PUT', body: profile })
+
+export const deleteUser = (id: string) =>
+  authenticatedRequest<void>(`users/${encodeURIComponent(id)}`, { method: 'DELETE' })
+
 export const setTeamManager = (id: string, managerId: string | null) =>
   authenticatedRequest<void>(`teams/${encodeURIComponent(id)}/manager`, { method: 'PUT', body: { managerId } })
 
