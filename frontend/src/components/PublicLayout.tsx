@@ -18,10 +18,10 @@ export function PublicLayout() {
   const isHomePage = useMatch('/')
   const isLoginPage = useMatch('/login')
   const isRegistrationPage = useMatch('/register')
-  const backgroundClass = isHomePage ? 'wbp-public-home'
-    : isLoginPage ? 'wbp-public-login'
-    : isRegistrationPage ? 'wbp-public-register'
-    : ''
+  let backgroundClass = ''
+  if (isHomePage) backgroundClass = 'wbp-public-home'
+  else if (isLoginPage) backgroundClass = 'wbp-public-login'
+  else if (isRegistrationPage) backgroundClass = 'wbp-public-register'
   return (
     <div className={`wbp-public-layout ${backgroundClass}`}>
       <header className={backgroundClass ? 'wbp-public-header' : 'wbp-header border-bottom bg-white'}>
