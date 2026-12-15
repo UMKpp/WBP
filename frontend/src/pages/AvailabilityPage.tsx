@@ -77,30 +77,21 @@ export function AvailabilityPage() {
     },
   })
 
-  const [officeId, resourceType, roomId, searchDate, searchStart] = useWatch({
-    control, name: ['officeId', 'type', 'roomId', 'date', 'startTime'],
+  const [officeId, resourceType, roomId, minimumCapacity, searchDate, searchStart] = useWatch({
+    control, name: ['officeId', 'type', 'roomId', 'minimumCapacity', 'date', 'startTime'],
   })
   const selectedStart = parseLocalDateTime(`${searchDate}T${searchStart}`)
   const minimumEnd = selectedStart ? localDateTimeInput(new Date(selectedStart.getTime() + millisecondsPerMinute)) : undefined
   const isRoom = resourceType === '1'
-  const isDesk = resourceType === '2'
-  const desks = useQuery({
-    queryKey: ['catalog', 'active-desks'],
-    queryFn: ({ signal }) => getCatalog<Resource>('resources?isActive=true&type=2', signal),
-    enabled: isDesk,
-  })
-  const deskCapacities = [...new Set((desks.data ?? [])
-    .filter(desk => !officeId || desk.officeId === officeId)
-    .map(desk => desk.capacity))].sort((first, second) => first - second)
+  const officeRooms = (rooms.data ?? []).filter(room => !officeId || room.officeId === officeId)
+  const roomCapacities = [...new Set(officeRooms.map(room => room.capacity))].sort((first, second) => first - second)
   const floorNumbers = new Map(floors.data?.map(floor => [floor.id, floor.floorNumber]))
   const roomGroups = (offices.data ?? []).map(office => ({
     ...office,
     rooms: (rooms.data ?? []).filter(room => room.officeId === office.id).sort((first, second) =>
       (floorNumbers.get(first.floorId) ?? 0) - (floorNumbers.get(second.floorId) ?? 0) || first.name.localeCompare(second.name)),
   })).filter(office => office.rooms.length > 0)
-  const matchingRooms = (rooms.data ?? []).filter(room =>
-    !officeId || room.officeId === officeId)
-  const matchingRoomIds = new Set(matchingRooms.map(room => room.id))
+  const matchingRoomIds = new Set(officeRooms.filter(room => room.capacity >= Number(minimumCapacity || 0)).map(room => room.id))
   const isSelectedRoomValid = matchingRoomIds.has(roomId)
 
   useEffect(() => {
@@ -134,7 +125,7 @@ export function AvailabilityPage() {
     }
     const next = {
       officeId: valid.officeId, type: valid.type, amenityIds: valid.amenityIds,
-      minimumCapacity: valid.type === '2' ? valid.minimumCapacity : '',
+      minimumCapacity: valid.type === '1' ? valid.minimumCapacity : '',
       resourceId: valid.type === '1' && isSelectedRoomValid ? valid.roomId : undefined,
       startTimeUtc: start.toISOString(),
       endTimeUtc: new Date(`${valid.date}T${valid.endTime}`).toISOString(),
@@ -162,7 +153,7 @@ export function AvailabilityPage() {
             <div className="col-12 col-md-6 col-xl-4">
               <label htmlFor="office" className="form-label">Office</label>
               <select id="office" className="form-select" {...register('officeId', { onChange: () => {
-                if (isDesk) setValue('minimumCapacity', '')
+                if (isRoom) setValue('minimumCapacity', '')
                 setFilters(undefined)
               } })}>
                 <option value="">All offices</option>
@@ -184,15 +175,14 @@ export function AvailabilityPage() {
               </select>
               {errors.type && <div className="invalid-feedback" id="resource-type-error">{errors.type.message}</div>}
             </div>
-            {isDesk && (
+            {isRoom && (
               <div className="col-12 col-md-6 col-xl-4">
-                <label htmlFor="minimum-capacity" className="form-label">Capacity needed</label>
-                <select id="minimum-capacity" className="form-select" disabled={!desks.data}
-                  {...register('minimumCapacity')}>
-                  <option value=""></option>
-                  {deskCapacities.map(capacity => <option key={capacity} value={capacity}>{capacity} {capacity === 1 ? 'person' : 'people'}</option>)}
+                <label htmlFor="minimum-capacity" className="form-label">Minimum capacity</label>
+                <select id="minimum-capacity" className="form-select" disabled={!rooms.data}
+                  {...register('minimumCapacity', { onChange: () => setFilters(undefined) })}>
+                  <option value="">Any capacity</option>
+                  {roomCapacities.map(capacity => <option key={capacity} value={capacity}>{capacity} {capacity === 1 ? 'person' : 'people'}</option>)}
                 </select>
-                {desks.isError && <ErrorState message={errorMessage(desks.error)} retry={() => { void desks.refetch() }} />}
               </div>
             )}
             {isRoom && (
