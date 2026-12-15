@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { WorkspaceIcon } from './WorkspaceIcon'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { formatDate, formatDateTime } from '../services/bookingDates'
+import { formatDate, formatDateTime, formatTime } from '../services/bookingDates'
 import { getResource } from '../services/bookingApi'
 import { bookingStatuses } from '../types/bookings'
 import type { Booking, BookingStatus, Page, ResourceType } from '../types/bookings'
@@ -49,6 +49,12 @@ export function PageHeading({ title, children }: {
   )
 }
 
+function formatBookingRange(startTimeUtc: string, endTimeUtc: string) {
+  const isSameDay = formatDate(startTimeUtc) === formatDate(endTimeUtc)
+  const end = isSameDay ? formatTime(endTimeUtc) : formatDateTime(endTimeUtc)
+  return `${formatDateTime(startTimeUtc)} to ${end}`
+}
+
 export function BookingList({ bookings, dateOnly = false }: { bookings: Booking[]; dateOnly?: boolean }) {
   return (
     <ul className="list-group list-group-flush">
@@ -58,7 +64,7 @@ export function BookingList({ bookings, dateOnly = false }: { bookings: Booking[
             <div className="text-break">
               <Link className="fw-semibold" to={`/bookings/${booking.id}`}>{booking.resourceName}</Link>
               <div className="small text-body-secondary">
-                {dateOnly ? formatDate(booking.startTimeUtc) : `${formatDateTime(booking.startTimeUtc)} to ${formatDateTime(booking.endTimeUtc)}`}
+                {dateOnly ? formatDate(booking.startTimeUtc) : formatBookingRange(booking.startTimeUtc, booking.endTimeUtc)}
               </div>
             </div>
             <StatusBadge status={booking.status} resourceId={booking.resourceId} />
