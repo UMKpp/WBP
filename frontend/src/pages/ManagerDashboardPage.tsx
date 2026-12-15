@@ -18,7 +18,7 @@ export function ManagerDashboardPage() {
 
   return (
     <>
-      <PageHeading title="Manager dashboard" />
+      <PageHeading title="ManagerDashboard" />
       <nav className="d-flex flex-wrap gap-2 mb-4" aria-label="Manager shortcuts">
         <Link className="btn btn-primary" to="/manager/approvals"><WorkspaceIcon name="approved" /> Review approvals</Link>
         <Link className="btn btn-outline-secondary" to="/manager/bookings"><WorkspaceIcon name="users" /> View team bookings</Link>
