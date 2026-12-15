@@ -25,6 +25,7 @@ public sealed record UserDetails(Guid Id, string FullName, string? Email, Guid? 
 public sealed record TeamDetails(Guid Id, string Name)
 {
     public Guid? ManagerId { get; init; }
+    public string? ManagerFullName { get; init; }
 }
 public sealed record CreateTeamRequest([Required, StringLength(100)] string Name);
 public sealed record SetTeamManagerRequest([property: System.Text.Json.Serialization.JsonRequired] Guid? ManagerId);
@@ -46,6 +47,7 @@ public interface IAdministrationService
 {
     Task<PageResult<UserDetails>> ListUsersAsync(UserQuery query, CancellationToken cancellationToken);
     Task<TeamDetails> CreateTeamAsync(CreateTeamRequest request, CancellationToken cancellationToken);
+    Task DeleteTeamAsync(Guid teamId, CancellationToken cancellationToken);
     Task SetTeamManagerAsync(Guid teamId, SetTeamManagerRequest request, CancellationToken cancellationToken);
     Task<PageResult<TeamDetails>> ListTeamsAsync(PageQuery query, CancellationToken cancellationToken);
     Task SetUserRoleAsync(Guid userId, SetUserRoleRequest request, Guid actingAdminId,
