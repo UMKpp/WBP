@@ -132,6 +132,72 @@ h1:is(.h2, .display-5) { font-size: var(--wbp-page-heading-size); }
 .wbp-content { min-width: 0; }
 .wbp-content > * { max-width: 72rem; }
 
+.wbp-content > .wbp-calendar-page {
+  max-width: none;
+  container-type: inline-size;
+}
+
+.wbp-calendar-selectors label { flex: 0 1 9rem; min-width: 0; }
+
+.wbp-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: .25rem;
+}
+
+.wbp-calendar-weekday { font-size: var(--wbp-control-size); padding-block: .25rem; }
+
+.wbp-calendar-day {
+  min-block-size: clamp(3rem, calc((100cqi - 1.5rem) / 7), 12rem);
+  min-width: 0;
+  padding: .25rem;
+  border: 1px solid var(--wbp-border);
+  border-radius: .375rem;
+  background: #fff;
+}
+
+.wbp-calendar-day[data-today='true'] { background: #e8f0fe; }
+.wbp-calendar-day[data-selected='true'] { box-shadow: inset 0 0 0 2px var(--wbp-accent); }
+
+.wbp-calendar-date {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  color: var(--wbp-accent-dark);
+}
+
+.wbp-calendar-count {
+  display: block;
+  font-size: var(--wbp-badge-size);
+  color: var(--wbp-accent);
+}
+
+.wbp-calendar-booking {
+  display: grid;
+  justify-items: start;
+  gap: .15rem;
+  padding: .35rem .45rem;
+  border: 1px solid var(--wbp-border);
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.wbp-calendar-booking[data-status='1'] { background: var(--bs-warning-bg-subtle); }
+.wbp-calendar-booking[data-status='2'] { background: var(--bs-success-bg-subtle); }
+.wbp-calendar-booking[data-status='3'] { background: var(--bs-danger-bg-subtle); }
+.wbp-calendar-booking[data-status='4'] { background: var(--bs-secondary-bg-subtle); }
+.wbp-calendar-booking[data-status='5'] { background: var(--bs-primary-bg-subtle); }
+
+.wbp-calendar-booking:hover { border-color: var(--wbp-accent); }
+.wbp-calendar-booking:focus-visible, .wbp-calendar-date:focus-visible {
+  outline: 2px solid var(--wbp-accent-dark);
+  outline-offset: -2px;
+}
+
+@media (max-width: 767.98px) {
+  .wbp-calendar-day { padding: 0; }
+}
+
 @media (min-width: 992px) {
   .wbp-workspace {
     display: grid;
