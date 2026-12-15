@@ -8,9 +8,13 @@ import { validateForm } from '../components/AuthForm'
 import { PageHeading, StatusBadge } from '../components/BookingUi'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
 import { invalidateBookingViews } from '../hooks/bookingQueries'
+import { useBookingLimits } from '../hooks/useBookingLimits'
 import { errorMessage } from '../services/apiClient'
 import { createBooking, createRecurring, getBooking, getCatalog, getResource, updateBooking } from '../services/bookingApi'
-import { canChangeBooking, localDateTimeInput, parseLocalDateTime } from '../services/bookingDates'
+import {
+  canChangeBooking, lastSupportedBookingTime, latestBookingStart, localDateTimeInput, millisecondsPerDay,
+  millisecondsPerMinute, nextBookingMinute, parseLocalDateTime,
+} from '../services/bookingDates'
 import type { Booking, RecurringBookingResult, Resource, SaveBooking } from '../types/bookings'
 
 const formSchema = z.object({
@@ -93,8 +97,11 @@ function BookingForm({ booking, resources, initial }: { booking?: Booking; resou
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [series, setSeries] = useState<RecurringBookingResult>()
+  const { policy, now } = useBookingLimits()
   const { control, register, handleSubmit, setError, formState: { errors } } = useForm<BookingFields>({ defaultValues: initial })
-  const frequency = useWatch({ control, name: 'frequency' })
+  const [frequency, occurrenceCount, resourceId, startInput] = useWatch({
+    control, name: ['frequency', 'occurrenceCount', 'resourceId', 'start'],
+  })
   const save = useMutation({
     mutationFn: async (fields: BookingFields) => {
       const body: SaveBooking = {
@@ -168,12 +175,49 @@ function BookingForm({ booking, resources, initial }: { booking?: Booking; resou
     )
   }
 
+  if (!policy.data) {
+    if (policy.isPending) return <LoadingState message="Loading booking limits..." />
+    return <ErrorState message={errorMessage(policy.error)} retry={() => { void policy.refetch() }} />
+  }
+
+  const settings = policy.data
+  const maximumOccurrences = Math.min(4, settings.maximumWeeklyRecurrenceOccurrences, Math.floor(settings.maximumDaysAheadToBook / 7) + 1)
+  const selectedResource = resources.find(resource => resource.id === resourceId)
+  const maximumDuration = selectedResource?.type === 2 ? settings.maximumDeskBookingDurationInMinutes : settings.maximumRoomBookingDurationInMinutes
+  const repeats = !booking && frequency === 'weekly' ? Number(occurrenceCount) : 1
+  const earliestStart = nextBookingMinute(now)
+  const latestStart = latestBookingStart(now, settings.maximumDaysAheadToBook, repeats)
+  const startTime = parseLocalDateTime(startInput)?.getTime()
+  const minimumEnd = Math.max(startTime ?? earliestStart, earliestStart) + millisecondsPerMinute
+  const latestSupportedEnd = lastSupportedBookingTime - (repeats - 1) * 7 * millisecondsPerDay
+  const maximumEnd = startTime === undefined ? latestSupportedEnd : Math.min(latestSupportedEnd, startTime + maximumDuration * millisecondsPerMinute)
+
   return (
     <>
       <PageHeading title={booking ? 'Edit booking' : 'Book a workspace'} />
       <form className="wbp-panel wbp-auth-panel p-3 p-md-4" noValidate onSubmit={handleSubmit(fields => {
         const valid = validateForm(formSchema, fields, setError)
-        if (valid) save.mutate(valid)
+        if (!valid || save.isPending) return
+        const start = new Date(valid.start).getTime()
+        const end = new Date(valid.end).getTime()
+        const submittedAt = Date.now()
+        if (repeats > maximumOccurrences) {
+          setError('occurrenceCount', { message: `Choose at most ${maximumOccurrences} weekly occurrences.` })
+          return
+        }
+        if (start < submittedAt) {
+          setError('start', { message: 'Choose a start time that has not passed.' })
+          return
+        }
+        if (start > latestBookingStart(submittedAt, settings.maximumDaysAheadToBook, repeats)) {
+          setError('start', { message: `All occurrences must start within ${settings.maximumDaysAheadToBook} days.` })
+          return
+        }
+        if (end > latestSupportedEnd || end - start > maximumDuration * millisecondsPerMinute) {
+          setError('end', { message: end > latestSupportedEnd ? 'Choose an earlier end time.' : `This workspace can be booked for at most ${maximumDuration} minutes.` })
+          return
+        }
+        save.mutate(valid)
       })}>
         {errors.root?.message && <ErrorState message={errors.root.message} />}
         {booking ? (
@@ -193,6 +237,8 @@ function BookingForm({ booking, resources, initial }: { booking?: Booking; resou
           <div className="mb-3" key={field.name}>
             <label className="form-label" htmlFor={`booking-${field.name}`}>{field.label}</label>
             <input className={`form-control ${errors[field.name] ? 'is-invalid' : ''}`} type="datetime-local" required
+              min={localDateTimeInput(new Date(field.name === 'start' ? earliestStart : minimumEnd))}
+              max={localDateTimeInput(new Date(field.name === 'start' ? latestStart : maximumEnd))}
               id={`booking-${field.name}`} aria-invalid={!!errors[field.name]}
               aria-describedby={errors[field.name] ? `booking-${field.name}-error` : undefined} {...register(field.name)} />
             {errors[field.name] && <div className="invalid-feedback" id={`booking-${field.name}-error`}>{errors[field.name]?.message}</div>}
@@ -207,18 +253,19 @@ function BookingForm({ booking, resources, initial }: { booking?: Booking; resou
                 <label className="form-check-label" htmlFor="booking-once">One-time booking</label>
               </div>
               <div className="form-check">
-                <input className="form-check-input" id="booking-weekly" type="radio" value="weekly" {...register('frequency')} />
+                <input className="form-check-input" id="booking-weekly" type="radio" value="weekly" disabled={maximumOccurrences < 2} {...register('frequency')} />
                 <label className="form-check-label" htmlFor="booking-weekly">Repeat weekly</label>
               </div>
             </fieldset>
             {frequency === 'weekly' && (
               <div className="mb-3">
                 <label className="form-label" htmlFor="occurrences">Number of weeks</label>
-                <select className="form-select" id="occurrences" aria-describedby="recurrence-help" {...register('occurrenceCount')}>
-                  <option value="2">2 weeks</option>
-                  <option value="3">3 weeks</option>
-                  <option value="4">4 weeks</option>
+                <select className={`form-select ${errors.occurrenceCount ? 'is-invalid' : ''}`} id="occurrences"
+                  aria-invalid={!!errors.occurrenceCount} aria-describedby={errors.occurrenceCount ? 'recurrence-error recurrence-help' : 'recurrence-help'}
+                  {...register('occurrenceCount')}>
+                  {[2, 3, 4].map(count => <option key={count} value={count} disabled={count > maximumOccurrences}>{count} weeks</option>)}
                 </select>
+                {errors.occurrenceCount && <div className="invalid-feedback" id="recurrence-error">{errors.occurrenceCount.message}</div>}
                 <p id="recurrence-help" className="form-text">Includes the initial booking. The time repeats every seven days in UTC.</p>
               </div>
             )}
