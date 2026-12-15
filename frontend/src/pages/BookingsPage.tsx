@@ -44,7 +44,7 @@ export function BookingsPage({ history = false }: { history?: boolean }) {
       {result.data && (
         <>
           {result.data.items.length ? <section className="wbp-panel px-3 px-md-4"><BookingList bookings={result.data.items} /></section>
-            : <EmptyState title={history ? 'No matching history' : 'No upcoming bookings'} />}
+            : <EmptyState title={history ? 'No bookings found' : 'No upcoming bookings'} />}
           <Pagination result={result.data} changePage={setPage} label="Booking pages" />
         </>
       )}
