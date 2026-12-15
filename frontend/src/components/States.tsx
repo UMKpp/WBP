@@ -1,4 +1,16 @@
 import type { ReactNode } from 'react'
+import { useEffect, useState } from 'react'
+
+export function BookingSuccessAlert({ message }: { message: string }) {
+  const [visible, setVisible] = useState(true)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(false), 1000)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  return visible ? <p className="alert alert-success" role="status">{message}</p> : null
+}
 
 export function LoadingState({ message = 'Loading…' }: { message?: string }) {
   return (
