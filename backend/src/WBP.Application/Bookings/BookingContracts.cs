@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using WBP.Application.Administration;
 using WBP.Domain.Entities;
 using WBP.Domain.Enums;
 
@@ -50,6 +51,8 @@ public sealed record BookingDetails(Guid Id, Guid ResourceId, string ResourceNam
 }
 
 public sealed record BookingPage(IReadOnlyList<BookingDetails> Items, int Page, int PageSize, int TotalCount);
+public sealed record UpcomingBookingDetails(Guid Id, string EmployeeName, string ResourceName, ResourceType ResourceType,
+    string OfficeName, int FloorNumber, DateTime StartTimeUtc, DateTime EndTimeUtc, BookingStatus Status);
 public sealed record AvailabilityAmenity(Guid Id, string Name);
 public sealed record AvailabilityResource(Guid Id, string Name, ResourceType Type, int Capacity,
     Guid OfficeId, Guid FloorId, IReadOnlyList<AvailabilityAmenity> Amenities);
@@ -66,6 +69,8 @@ public interface IBookingStore
     Task<Booking?> FindOwnedBookingAsync(Guid userId, Guid bookingId, bool trackChanges, CancellationToken cancellationToken);
     Task<BookingPage> ListOwnedBookingsAsync(Guid userId, BookingListQuery query, bool isHistory,
         DateTime nowUtc, CancellationToken cancellationToken);
+    Task<PageResult<UpcomingBookingDetails>> ListUpcomingBookingsAsync(PageQuery query, DateTime nowUtc,
+        CancellationToken cancellationToken);
     Task<bool> HasElapsedApprovedBookingsAsync(Guid userId, DateTime nowUtc, CancellationToken cancellationToken);
     Task<List<Booking>> ListElapsedApprovedBookingsAsync(Guid userId, DateTime nowUtc, CancellationToken cancellationToken);
     Task<int> CountActiveBookingsAsync(Guid userId, Guid? excludedBookingId, DateTime nowUtc,
