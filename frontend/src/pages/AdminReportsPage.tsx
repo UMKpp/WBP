@@ -27,7 +27,8 @@ function groupUtilization(rows: UtilizationRow[], group: 'office' | 'type') {
   const totals = new Map<string, { label: string; available: number; booked: number }>()
   for (const row of rows) {
     const key = group === 'office' ? row.officeId : String(row.type)
-    const label = group === 'office' ? row.officeName : row.type === 1 ? 'Room' : 'Desk'
+    const resourceType = row.type === 1 ? 'Room' : 'Desk'
+    const label = group === 'office' ? row.officeName : resourceType
     const total = totals.get(key) ?? { label, available: 0, booked: 0 }
     total.available += row.availableMinutes
     total.booked += row.bookedMinutes
@@ -51,7 +52,6 @@ export function AdminReportsPage() {
       const valid = validateForm(datesSchema, values, setError)
       if (valid) { setRange(valid); setPage(1) }
     })}>
-      <p className="text-body-secondary">The start date is included. The end date is excluded. Dates use UTC.</p>
       <div className="row g-2">
         <div className="col-12 col-sm-6"><AdminField id="report-start" label="Start date (UTC)" type="date"
           registration={register('startDateUtc')} error={errors.startDateUtc?.message} /></div>
@@ -60,10 +60,8 @@ export function AdminReportsPage() {
       </div>
       <button type="submit" className="btn btn-primary">Run report</button>
     </form>
-    <p className="text-body-secondary">Utilization is confirmed booked minutes divided by the calendar minutes of currently active resources.
-      The API clips Approved and Completed bookings to the selected range. Office and resource-type totals use summed minutes.</p>
-    <p className="text-body-secondary">The ranking counts Approved and Completed bookings that overlap the range, including bookings on inactive resources.
-      Reports use the current office and resource type.</p>
+    <p className="text-body-secondary">Utilization divides Approved and Completed booking minutes within the date range by the calendar minutes of active resources.</p>
+    <p className="text-body-secondary">The ranking counts Approved and Completed bookings that overlap the range, including bookings on inactive resources.</p>
     {utilization.isPending && <LoadingState message="Loading utilization..." />}
     {utilization.isError && <ErrorState message={errorMessage(utilization.error)} retry={() => { void utilization.refetch() }} />}
     {utilization.data && (utilization.data.length ? (
