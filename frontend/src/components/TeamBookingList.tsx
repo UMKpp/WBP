@@ -28,5 +28,3 @@ export function TeamBookingList({ items, actions, dateOnly = false }: {
     </ul>
   )
 }
-
-export const teamBookingEmptyHint = 'If you expect to see bookings, ask an administrator to check your team assignment.'
