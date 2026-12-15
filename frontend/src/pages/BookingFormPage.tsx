@@ -114,7 +114,7 @@ function BookingForm({ booking, resources, initial }: { booking?: Booking; resou
                 <strong>{formatDateTime(occurrence.startTimeUtc)} to {formatDateTime(occurrence.endTimeUtc)}</strong>
                 <div className="d-flex flex-wrap gap-2 align-items-center mt-1">
                   {occurrence.booking ? (
-                    <><StatusBadge status={occurrence.booking.status} /><Link to={`/bookings/${occurrence.booking.id}`}>View booking</Link></>
+                    <><StatusBadge status={occurrence.booking.status} resourceType={resources[0].type} /><Link to={`/bookings/${occurrence.booking.id}`}>View booking</Link></>
                   ) : (
                     <><span className="badge text-bg-danger">{occurrence.error === 'Conflict' ? 'Conflict' : 'Not booked'}</span>
                       <span>{occurrence.message ?? 'This occurrence could not be booked.'}</span></>
