@@ -9,7 +9,7 @@ import { validateForm } from '../components/AuthForm'
 import { PageHeading } from '../components/BookingUi'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
 import { refreshAdminData } from '../hooks/adminQueries'
-import { getAdminItems, saveAdminRecord, setResourceActive } from '../services/adminApi'
+import { deleteAdminRecord, getAdminItems, saveAdminRecord, setResourceActive } from '../services/adminApi'
 import type { AdminResource } from '../services/adminApi'
 import { errorMessage } from '../services/apiClient'
 import type { CatalogItem } from '../types/bookings'
@@ -34,7 +34,8 @@ export function AdminResourcesPage() {
   const changeStatus = useMutation({
     mutationFn: (resource: AdminResource) => setResourceActive(resource.id, !resource.isActive),
     onSuccess: (_, resource) => {
-      setNotice(`${resource.name} was ${resource.isActive ? 'deactivated' : 'activated'}.`)
+      setNotice('')
+      setEditing(current => current !== 'new' && current?.id === resource.id ? undefined : current)
       refreshAdminData(client)
     },
   })
@@ -79,7 +80,7 @@ export function AdminResourcesPage() {
             <button className="btn btn-sm btn-outline-primary" aria-label={`Edit ${resource.name}`}
               onClick={() => { setEditing(resource); setNotice('') }}><WorkspaceIcon name="edit" /> Edit</button>
             <button className="btn btn-sm btn-outline-secondary" disabled={changeStatus.isPending}
-              onClick={() => { if (editing !== 'new' && editing?.id === resource.id) setEditing(undefined); changeStatus.mutate(resource) }}>
+              onClick={() => changeStatus.mutate(resource)}>
               {resource.isActive ? 'Deactivate' : 'Activate'}
             </button>
           </div></td>
@@ -98,13 +99,9 @@ export function AdminResourcesPage() {
     {editing && (offices.isPending || floors.isPending || amenities.isPending) && <LoadingState message="Loading resource options..." />}
     {editing && offices.data && floors.data && amenities.data && (floorOptions.length ? (
       <ResourceForm key={editing === 'new' ? 'new' : editing.id} resource={editing === 'new' ? undefined : editing}
-        floors={floorOptions} amenities={amenities.data} isRemoving={changeStatus.isPending}
-        onRemove={editing !== 'new' && editing.isActive ? () => {
-          if (window.confirm(`Remove ${editing.name} from availability? Existing bookings will be kept.`)) {
-            changeStatus.mutate(editing, { onSuccess: () => setEditing(undefined) })
-          }
-        } : undefined} onCancel={() => setEditing(undefined)} onSaved={() => {
-          setEditing(undefined); setNotice('Resource saved.'); refreshAdminData(client)
+        floors={floorOptions} amenities={amenities.data} isChangingStatus={changeStatus.isPending}
+        onCancel={() => setEditing(undefined)} onSaved={showNotice => {
+          setEditing(undefined); setNotice(showNotice ? 'Resource saved.' : ''); refreshAdminData(client)
         }} />
     ) : <EmptyState title="Create a floor first">A resource must belong to a floor.</EmptyState>)}
     <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-2 mb-3">
@@ -167,9 +164,9 @@ const resourceSchema = z.object({
   isActive: z.boolean(),
 })
 
-function ResourceForm({ resource, floors, amenities, isRemoving, onRemove, onSaved, onCancel }: {
+function ResourceForm({ resource, floors, amenities, isChangingStatus, onSaved, onCancel }: {
   resource?: AdminResource; floors: { value: string; label: string }[]; amenities: CatalogItem[]
-  isRemoving: boolean; onRemove?: () => void; onSaved: () => void; onCancel: () => void
+  isChangingStatus: boolean; onSaved: (showNotice: boolean) => void; onCancel: () => void
 }) {
   type Fields = z.infer<typeof resourceSchema>
   const { register, handleSubmit, setError, formState: { errors } } = useForm<Fields>({ defaultValues: {
@@ -177,13 +174,21 @@ function ResourceForm({ resource, floors, amenities, isRemoving, onRemove, onSav
     floorId: resource?.floorId ?? floors[0]?.value ?? '', amenityIds: resource?.amenities.map(amenity => amenity.id) ?? [], isActive: resource?.isActive ?? true,
   } })
   const save = useMutation({ mutationFn: (fields: Fields) => saveAdminRecord('resources', resource?.id,
-    { ...fields, type: Number(fields.type), capacity: Number(fields.capacity) }), onSuccess: onSaved })
+    { ...fields, type: Number(fields.type), capacity: Number(fields.capacity) }), onSuccess: (_, fields) => {
+    const statusChanged = resource && resource.isActive !== fields.isActive
+    const amenityRemoved = resource?.amenities.some(amenity => !fields.amenityIds.includes(amenity.id))
+    onSaved(!statusChanged && !amenityRemoved)
+  } })
+  const remove = useMutation({ mutationFn: (resourceId: string) => deleteAdminRecord('resources', resourceId),
+    onSuccess: () => onSaved(false) })
+  const isSubmitting = save.isPending || remove.isPending || isChangingStatus
   return <form className="wbp-panel wbp-auth-panel p-3 p-md-4 mb-3" noValidate onSubmit={handleSubmit(fields => {
     const valid = validateForm(resourceSchema, fields, setError)
-    if (valid && !save.isPending && !isRemoving) save.mutate(valid)
+    if (valid && !isSubmitting) save.mutate(valid)
   })}>
     <h2 className="h5">{resource ? 'Edit resource' : 'Add resource'}</h2>
     {save.isError && <ErrorState message={errorMessage(save.error)} />}
+    {remove.isError && <ErrorState message={errorMessage(remove.error)} />}
     <AdminField id="resource-name" focus label="Resource name" registration={register('name')} error={errors.name?.message} />
     <AdminField id="resource-type" label="Resource type" registration={register('type')} options={resourceTypes} error={errors.type?.message} />
     <AdminField id="resource-capacity" label="Capacity" type="number" registration={register('capacity')} error={errors.capacity?.message} />
@@ -202,10 +207,12 @@ function ResourceForm({ resource, floors, amenities, isRemoving, onRemove, onSav
       <input className="form-check-input me-2" type="checkbox" {...register('isActive')} />Active
     </label>
     <div className="d-flex flex-wrap gap-2">
-      <button className="btn btn-primary" type="submit" disabled={save.isPending || isRemoving}><WorkspaceIcon name="save" /> Save resource</button>
-      <button className="btn btn-outline-secondary" type="button" onClick={onCancel} disabled={save.isPending || isRemoving}><WorkspaceIcon name="close" /> Cancel</button>
-      {onRemove && <button className="btn btn-outline-danger" type="button" onClick={onRemove}
-        disabled={save.isPending || isRemoving}>Remove</button>}
+      <button className="btn btn-primary" type="submit" disabled={isSubmitting}><WorkspaceIcon name="save" /> Save resource</button>
+      <button className="btn btn-outline-secondary" type="button" onClick={onCancel} disabled={isSubmitting}><WorkspaceIcon name="close" /> Cancel</button>
+      {resource && <button className="btn btn-outline-danger" type="button" disabled={isSubmitting}
+        onClick={() => {
+          if (window.confirm(`Permanently delete ${resource.name}?`)) remove.mutate(resource.id)
+        }}>Delete {resource.type === 2 ? 'desk' : 'room'}</button>}
     </div>
   </form>
 }

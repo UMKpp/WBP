@@ -20,9 +20,11 @@ const newPassword = z.string().max(maximumPasswordLength, maximumPasswordLengthM
 })
 
 export const loginSchema = z.object({ email, password })
-export const registrationSchema = z.object({
+export const userProfileSchema = z.object({
   fullName: z.string().trim().min(1, 'Enter your full name.').max(100, 'Use at most 100 characters.'),
   email,
+})
+export const registrationSchema = userProfileSchema.extend({
   password: newPassword,
   confirmPassword: z.string(),
 }).refine(fields => fields.password === fields.confirmPassword, {

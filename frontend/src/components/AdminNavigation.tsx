@@ -9,7 +9,7 @@ const sections = [
     { path: '/admin/amenities', label: 'Amenities', icon: 'monitor' },
   ] },
   { label: 'Administration', links: [
-    { path: '/admin/users', label: 'Users and teams', icon: 'users' },
+    { path: '/admin/users', label: 'Users', icon: 'users' },
     { path: '/admin/policy', label: 'Booking policy', icon: 'settings' },
     { path: '/admin/reports', label: 'Utilization reports', icon: 'chart' },
   ] },

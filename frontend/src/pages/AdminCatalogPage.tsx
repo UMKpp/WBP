@@ -34,13 +34,10 @@ export function AdminCatalogPage({ kind }: { kind: Catalog }) {
   const offices = useQuery({ queryKey: ['admin', 'office-options'],
     queryFn: ({ signal }) => getAdminItems('offices', {}, signal), enabled: kind === 'floors' })
   const remove = useMutation({
-    mutationFn: (record: CatalogRecord) => {
-      if (kind === 'amenities') throw new Error('Amenity deletion is unavailable.')
-      return deleteAdminRecord(kind, record.id)
-    },
+    mutationFn: (record: CatalogRecord) => deleteAdminRecord(kind, record.id),
     onSuccess: () => {
       setDeleting(undefined)
-      setNotice(`The ${singular} was deleted.`)
+      setNotice('')
       if (catalog.data?.items.length === 1 && page > 1) setPage(page - 1)
       refreshAdminData(client)
     },
@@ -48,6 +45,13 @@ export function AdminCatalogPage({ kind }: { kind: Catalog }) {
 
   function label(record: CatalogRecord) {
     return 'floorNumber' in record ? `Floor ${record.floorNumber}` : record.name
+  }
+
+  function confirmDelete(record: CatalogRecord) {
+    setDeleting(record)
+    setEditing(undefined)
+    setNotice('')
+    remove.reset()
   }
 
   return <>
@@ -62,12 +66,13 @@ export function AdminCatalogPage({ kind }: { kind: Catalog }) {
     {editing && (kind !== 'floors' || offices.data) && (
       <CatalogForm key={editing === 'new' ? 'new' : editing.id} kind={kind} singular={singular}
         record={editing === 'new' ? undefined : editing} offices={offices.data ?? []}
+        onDelete={editing === 'new' ? undefined : () => confirmDelete(editing)}
         onCancel={() => setEditing(undefined)} onSaved={() => {
           setEditing(undefined); setNotice(`The ${singular} was saved.`); refreshAdminData(client)
         }} />
     )}
     {deleting && <section className="wbp-panel p-3 mb-3" aria-label="Confirm deletion">
-      <p>Delete <strong>{label(deleting)}</strong>?</p>
+      <p>Permanently delete <strong>{label(deleting)}</strong>?</p>
       {remove.isError && <ErrorState message={errorMessage(remove.error)} />}
       <div className="d-flex flex-wrap gap-2">
         <button className="btn btn-danger" disabled={remove.isPending} onClick={() => remove.mutate(deleting)}>Confirm deletion</button>
@@ -97,7 +102,7 @@ export function AdminCatalogPage({ kind }: { kind: Catalog }) {
             <button className="btn btn-sm btn-outline-primary" aria-label={`Edit ${label(record)}`}
               onClick={() => { setEditing(record); setDeleting(undefined); setNotice('') }}><WorkspaceIcon name="edit" /> Edit</button>
             {kind !== 'amenities' && <button className="btn btn-sm btn-outline-danger" aria-label={`Delete ${label(record)}`}
-              disabled={remove.isPending} onClick={() => { setDeleting(record); setEditing(undefined); setNotice(''); remove.reset() }}><WorkspaceIcon name="delete" /> Delete</button>}
+              disabled={remove.isPending} onClick={() => confirmDelete(record)}><WorkspaceIcon name="delete" /> Delete</button>}
           </div></td>
         </tr>)}
       </AdminTable> : <EmptyState title={`No matching ${kind}`} />}
@@ -106,8 +111,8 @@ export function AdminCatalogPage({ kind }: { kind: Catalog }) {
   </>
 }
 
-function CatalogForm({ kind, singular, record, offices, onSaved, onCancel }: {
-  kind: Catalog; singular: string; record?: CatalogRecord; offices: Office[]; onSaved: () => void; onCancel: () => void
+function CatalogForm({ kind, singular, record, offices, onSaved, onCancel, onDelete }: {
+  kind: Catalog; singular: string; record?: CatalogRecord; offices: Office[]; onSaved: () => void; onCancel: () => void; onDelete?: () => void
 }) {
   const schema = z.object({
     name: kind === 'floors' ? z.string() : requiredName,
@@ -143,6 +148,7 @@ function CatalogForm({ kind, singular, record, offices, onSaved, onCancel }: {
     <div className="d-flex flex-wrap gap-2">
       <button className="btn btn-primary" type="submit" disabled={save.isPending}>Save {singular}</button>
       <button className="btn btn-outline-secondary" type="button" onClick={onCancel} disabled={save.isPending}>Cancel</button>
+      {onDelete && <button className="btn btn-outline-danger" type="button" onClick={onDelete} disabled={save.isPending}>Delete {singular}</button>}
     </div>
   </form>
 }
