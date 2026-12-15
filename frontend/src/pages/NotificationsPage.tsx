@@ -54,7 +54,7 @@ export function NotificationsPage() {
                 </li>
               ))}
             </ul>
-          ) : <EmptyState title={unreadOnly ? 'No unread notifications' : 'No notifications yet'} />}
+          ) : <EmptyState title={unreadOnly ? 'No unread notifications' : 'No notifications'} />}
           <Pagination result={result.data} changePage={setPage} label="Notification pages" />
         </>
       )}
