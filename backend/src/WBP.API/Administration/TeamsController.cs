@@ -23,6 +23,15 @@ public sealed class TeamsController(IAdministrationService administration) : Con
         return StatusCode(StatusCodes.Status201Created, team);
     }
 
+    [HttpDelete("{teamId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(Guid teamId, CancellationToken cancellationToken)
+    {
+        await administration.DeleteTeamAsync(teamId, cancellationToken);
+        return NoContent();
+    }
+
     [HttpPut("{teamId:guid}/manager")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> SetManager(Guid teamId, SetTeamManagerRequest request, CancellationToken cancellationToken)
