@@ -7,10 +7,14 @@ import { z } from 'zod'
 import { validateForm } from '../components/AuthForm'
 import { PageHeading } from '../components/BookingUi'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
+import { useBookingLimits } from '../hooks/useBookingLimits'
 import { errorMessage } from '../services/apiClient'
 import { getAvailability, getCatalog } from '../services/bookingApi'
 import type { AvailabilityFilters } from '../services/bookingApi'
-import { formatDateTime, formatTime, localDateTimeInput, nextLocalDate, parseLocalDateTime } from '../services/bookingDates'
+import {
+  formatDateTime, formatTime, latestBookingStart, localDateTimeInput, millisecondsPerMinute, nextBookingMinute,
+  nextLocalDate, parseLocalDateTime,
+} from '../services/bookingDates'
 import type { Floor } from '../services/adminApi'
 import type { AvailabilitySlot, Resource } from '../types/bookings'
 
@@ -36,16 +40,24 @@ const searchSchema = z.object({
   }
 })
 
-function bookingLink(resourceId: string, slot: AvailabilitySlot) {
-  const start = Math.ceil(Math.max(Date.parse(slot.startTimeUtc), Date.now()) / 60_000) * 60_000
-  const lastMinute = Math.floor(Date.parse(slot.endTimeUtc) / 60_000) * 60_000
-  if (!slot.isAvailable || lastMinute <= start) return null
-  const end = Math.min(start + 60 * 60_000, lastMinute)
+function bookingLink(resourceId: string, slot: AvailabilitySlot, now: number, latestStart: number, maximumDuration: number) {
+  const start = nextBookingMinute(Math.max(Date.parse(slot.startTimeUtc), now))
+  const lastMinute = Math.floor(Date.parse(slot.endTimeUtc) / millisecondsPerMinute) * millisecondsPerMinute
+  if (!slot.isAvailable || lastMinute <= start || start > latestStart) return null
+  const end = Math.min(start + Math.min(60, maximumDuration) * millisecondsPerMinute, lastMinute)
   return `/bookings/new?${new URLSearchParams({ resourceId, start: new Date(start).toISOString(), end: new Date(end).toISOString() })}`
 }
 
 export function AvailabilityPage() {
   const [filters, setFilters] = useState<AvailabilityFilters>()
+  const { policy, now } = useBookingLimits()
+  const earliestStart = localDateTimeInput(new Date(nextBookingMinute(now)))
+  const latestStartTime = policy.data ? latestBookingStart(now, policy.data.maximumDaysAheadToBook) : undefined
+  const latestStart = latestStartTime === undefined ? undefined : localDateTimeInput(new Date(latestStartTime))
+  const earliestDate = earliestStart.slice(0, 10)
+  const earliestTime = earliestStart.slice(11)
+  const defaultDate = earliestTime === '23:59' ? nextLocalDate(earliestDate, 1) : earliestDate
+  const defaultStart = defaultDate === earliestDate && earliestTime > '09:00' ? earliestTime : '09:00'
   const offices = useQuery({ queryKey: ['catalog', 'offices'], queryFn: ({ signal }) => getCatalog('offices', signal) })
   const amenities = useQuery({ queryKey: ['catalog', 'amenities'], queryFn: ({ signal }) => getCatalog('amenities', signal) })
   const rooms = useQuery({
@@ -61,13 +73,15 @@ export function AvailabilityPage() {
   const { control, register, handleSubmit, setValue, clearErrors, setError, formState: { errors } } = useForm<z.infer<typeof searchSchema>>({
     defaultValues: {
       officeId: '', roomId: '', type: '', minimumCapacity: '', amenityIds: [],
-      date: nextLocalDate(localDateTimeInput(new Date()).slice(0, 10), 1), startTime: '09:00', endTime: '17:00',
+      date: defaultDate, startTime: defaultStart, endTime: defaultStart < '17:00' ? '17:00' : '23:59',
     },
   })
 
-  const [officeId, resourceType, roomId] = useWatch({
-    control, name: ['officeId', 'type', 'roomId'],
+  const [officeId, resourceType, roomId, searchDate, searchStart] = useWatch({
+    control, name: ['officeId', 'type', 'roomId', 'date', 'startTime'],
   })
+  const selectedStart = parseLocalDateTime(`${searchDate}T${searchStart}`)
+  const minimumEnd = selectedStart ? localDateTimeInput(new Date(selectedStart.getTime() + millisecondsPerMinute)) : undefined
   const isRoom = resourceType === '1'
   const isDesk = resourceType === '2'
   const desks = useQuery({
@@ -107,12 +121,22 @@ export function AvailabilityPage() {
 
   const submit = handleSubmit(fields => {
     const valid = validateForm(searchSchema, { ...fields, roomId: isSelectedRoomValid ? fields.roomId : '', minimumCapacity: fields.minimumCapacity ?? '' }, setError)
-    if (!valid) return
+    if (!valid || !policy.data) return
+    const start = new Date(`${valid.date}T${valid.startTime}`)
+    const submittedAt = Date.now()
+    if (start.getTime() < submittedAt) {
+      setError('startTime', { message: 'Choose a start time that has not passed.' })
+      return
+    }
+    if (start.getTime() > latestBookingStart(submittedAt, policy.data.maximumDaysAheadToBook)) {
+      setError('startTime', { message: `Choose a start within ${policy.data.maximumDaysAheadToBook} days.` })
+      return
+    }
     const next = {
       officeId: valid.officeId, type: valid.type, amenityIds: valid.amenityIds,
       minimumCapacity: valid.type === '2' ? valid.minimumCapacity : '',
       resourceId: valid.type === '1' && isSelectedRoomValid ? valid.roomId : undefined,
-      startTimeUtc: new Date(`${valid.date}T${valid.startTime}`).toISOString(),
+      startTimeUtc: start.toISOString(),
       endTimeUtc: new Date(`${valid.date}T${valid.endTime}`).toISOString(),
     }
     if (filters && JSON.stringify(filters) === JSON.stringify(next)) {
@@ -126,6 +150,8 @@ export function AvailabilityPage() {
     <>
       <PageHeading title="Find a workspace" />
       {(offices.isPending || amenities.isPending) && <LoadingState message="Loading search filters..." />}
+      {policy.isPending && <LoadingState message="Loading booking limits..." />}
+      {policy.isError && <ErrorState message={errorMessage(policy.error)} retry={() => { void policy.refetch() }} />}
       {(offices.isError || amenities.isError) && (
         <ErrorState message={errorMessage(offices.error ?? amenities.error)}
           retry={() => { void offices.refetch(); void amenities.refetch() }} />
@@ -193,13 +219,16 @@ export function AvailabilityPage() {
               </div>
             )}
             {([
-              { name: 'date', label: 'Date', type: 'date' },
-              { name: 'startTime', label: 'Start time', type: 'time' },
-              { name: 'endTime', label: 'End time', type: 'time' },
+              { name: 'date', label: 'Date', type: 'date', min: earliestDate, max: latestStart?.slice(0, 10) },
+              { name: 'startTime', label: 'Start time', type: 'time',
+                min: searchDate === earliestDate ? earliestTime : undefined,
+                max: searchDate === latestStart?.slice(0, 10) ? latestStart?.slice(11) : undefined },
+              { name: 'endTime', label: 'End time', type: 'time',
+                min: minimumEnd?.slice(0, 10) === searchDate ? minimumEnd?.slice(11) : undefined, max: undefined },
             ] as const).map(field => (
               <div className="col-12 col-md-6 col-xl-4" key={field.name}>
                 <label htmlFor={field.name} className="form-label">{field.label}</label>
-                <input id={field.name} type={field.type} required
+                <input id={field.name} type={field.type} min={field.min} max={field.max} required
                   className={`form-control ${errors[field.name] ? 'is-invalid' : ''}`}
                   aria-invalid={!!errors[field.name]} aria-describedby={errors[field.name] ? `${field.name}-error` : undefined}
                   {...register(field.name)} />
@@ -221,7 +250,7 @@ export function AvailabilityPage() {
               </div>
             </fieldset>
           )}
-          <button className="btn btn-primary mt-4" type="submit" disabled={availability.isFetching}><WorkspaceIcon name="search" /> Search availability</button>
+          <button className="btn btn-primary mt-4" type="submit" disabled={availability.isFetching || !policy.data}><WorkspaceIcon name="search" /> Search availability</button>
         </form>
       )}
       <details className="wbp-panel p-3 p-md-4 mb-4 wbp-room-guide">
@@ -269,7 +298,8 @@ export function AvailabilityPage() {
               <p className="small text-body-secondary">{resource.amenities.map(amenity => amenity.name).join(', ') || 'No amenities listed'}</p>
               <ul className="list-group list-group-flush">
                 {slots.map(slot => {
-                  const link = bookingLink(resource.id, slot)
+                  const link = policy.data && latestStartTime !== undefined ? bookingLink(resource.id, slot, now, latestStartTime,
+                    resource.type === 2 ? policy.data.maximumDeskBookingDurationInMinutes : policy.data.maximumRoomBookingDurationInMinutes) : null
                   return (
                     <li key={slot.startTimeUtc} className="list-group-item bg-transparent px-0 d-flex flex-wrap align-items-center gap-2">
                       <span className={`badge ${slot.isAvailable ? 'bg-success-subtle text-success-emphasis' : 'bg-secondary-subtle text-secondary-emphasis'}`}>
