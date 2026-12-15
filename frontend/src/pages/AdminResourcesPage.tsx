@@ -103,7 +103,7 @@ export function AdminResourcesPage() {
         onCancel={() => setEditing(undefined)} onSaved={showNotice => {
           setEditing(undefined); setNotice(showNotice ? 'Resource saved.' : ''); refreshAdminData(client)
         }} />
-    ) : <EmptyState title="Create a floor first">A resource must belong to a floor.</EmptyState>)}
+    ) : <EmptyState title="Create a floor first" />)}
     <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-2 mb-3">
       <div className="col"><AdminSearch label="Search resources" value={filters.search}
         onChange={value => filter('search', value)} /></div>
