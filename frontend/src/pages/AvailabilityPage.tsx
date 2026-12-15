@@ -182,8 +182,8 @@ export function AvailabilityPage() {
                       const floorNumber = floorNumbers.get(floorId)
                       const options = office.rooms.filter(room => room.floorId === floorId && matchingRoomIds.has(room.id))
                       return options.length > 0 && (
-                        <optgroup key={floorId} label={floorNumber === undefined ? office.name : `${office.name} — Floor ${floorNumber}`}>
-                          {options.map(room => <option key={room.id} value={room.id}>{room.name} — {room.capacity} people</option>)}
+                        <optgroup key={floorId} label={floorNumber === undefined ? office.name : `${office.name} - Floor ${floorNumber}`}>
+                          {options.map(room => <option key={room.id} value={room.id}>{room.name} - {room.capacity} people</option>)}
                         </optgroup>
                       )
                     })
