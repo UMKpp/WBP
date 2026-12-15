@@ -1,6 +1,6 @@
 import { WorkspaceIcon } from '../components/WorkspaceIcon'
 ﻿import { useState } from 'react'
-import { useLocation } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -15,12 +15,15 @@ import { errorMessage } from '../services/apiClient'
 import type { CatalogItem } from '../types/bookings'
 
 const resourceTypes = [{ value: '1', label: 'Room' }, { value: '2', label: 'Desk' }]
-const initialFilters = { search: '', officeId: '', floorId: '', type: '1', isActive: 'true', minimumCapacity: '', amenityId: '' }
+const initialFilters = { search: '', officeId: '', type: '1', isActive: 'true' }
 
 export function AdminResourcesPage() {
   const client = useQueryClient()
   const [page, setPage] = useState(1)
-  const [filters, setFilters] = useState(initialFilters)
+  const [searchParams] = useSearchParams()
+  const initialStatus = searchParams.get('isActive')
+  const [filters, setFilters] = useState(() => initialStatus === 'true' || initialStatus === 'false'
+    ? { ...initialFilters, isActive: initialStatus, type: '' } : initialFilters)
   const location = useLocation()
   const [editing, setEditing] = useState<AdminResource | 'new' | undefined>(location.state?.create === true ? 'new' : undefined)
   const [notice, setNotice] = useState('')
@@ -39,20 +42,17 @@ export function AdminResourcesPage() {
   })
   const officeNames = new Map(offices.data?.map(office => [office.id, office.name]))
   const floorOptions = floors.data?.map(floor => ({ value: floor.id, label: `${officeNames.get(floor.officeId) ?? 'Office'} — floor ${floor.floorNumber}` })) ?? []
-  const selectedFloors = floors.data?.filter(floor => !filters.officeId || floor.officeId === filters.officeId).map(floor => floor.id)
   const lookupError = offices.error ?? floors.error ?? amenities.error
 
   function filter(name: keyof typeof initialFilters, value: string) {
     setPage(1)
-    setFilters(current => ({ ...current, ...(name === 'officeId' ? { floorId: '' } : {}), [name]: value }))
+    setFilters(current => ({ ...current, [name]: value }))
   }
 
   const options = [
     { key: 'officeId', label: 'Office', all: 'All offices', values: (offices.data ?? []).map(office => ({ value: office.id, label: office.name })) },
-    { key: 'floorId', label: 'Floor', all: 'All floors', values: floorOptions.filter(floor => selectedFloors?.includes(floor.value)) },
     { key: 'type', label: 'Resource type', all: null, values: resourceTypes },
     { key: 'isActive', label: 'Active status', all: null, values: [{ value: 'true', label: 'Active' }, { value: 'false', label: 'Inactive' }] },
-    { key: 'amenityId', label: 'Amenity', all: 'Any amenity', values: (amenities.data ?? []).map(amenity => ({ value: amenity.id, label: amenity.name })) },
   ] as const
 
   return <>
@@ -69,21 +69,18 @@ export function AdminResourcesPage() {
           setEditing(undefined); setNotice('Resource saved.'); refreshAdminData(client)
         }} />
     ) : <EmptyState title="Create a floor first">A resource must belong to a floor.</EmptyState>)}
-    <div className="row g-2 mb-3">
-      <div className="col-12 col-sm-6 col-xl-4"><AdminSearch label="Search resources" value={filters.search}
+    <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-2 mb-3">
+      <div className="col"><AdminSearch label="Search resources" value={filters.search}
         onChange={value => filter('search', value)} /></div>
-      {options.map(option => <div key={option.key} className="col-12 col-sm-6 col-xl-4">
+      {options.map(option => <div key={option.key} className="col">
         <label className="form-label d-block">{option.label}
           <select className="form-select" value={filters[option.key]} onChange={event => filter(option.key, event.target.value)}>
             {option.all && <option value="">{option.all}</option>}
+            {option.key === 'type' && !filters.type && <option value="" disabled hidden>All resource types</option>}
             {option.values.map(value => <option key={value.value} value={value.value}>{value.label}</option>)}
           </select>
         </label>
       </div>)}
-      <div className="col-12 col-sm-6 col-xl-4"><label className="form-label d-block">Minimum capacity
-        <input className="form-control" type="number" min={1} value={filters.minimumCapacity}
-          onChange={event => filter('minimumCapacity', event.target.value)} />
-      </label></div>
     </div>
     {resources.isPending && <LoadingState />}
     {resources.isError && <ErrorState message={errorMessage(resources.error)} retry={() => { void resources.refetch() }} />}
