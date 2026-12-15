@@ -7,7 +7,7 @@ namespace WBP.API.Administration;
 
 [ApiController]
 [Route("api/v1/booking-policy")]
-[Authorize(Policy = AuthConfiguration.AdminAccess)]
+[Authorize(Policy = AuthConfiguration.EmployeeAccess)]
 [AdministrationErrors]
 public sealed class BookingPolicyController(IAdministrationService administration) : ControllerBase
 {
@@ -16,6 +16,7 @@ public sealed class BookingPolicyController(IAdministrationService administratio
         administration.GetPolicyAsync(cancellationToken);
 
     [HttpPut]
+    [Authorize(Policy = AuthConfiguration.AdminAccess)]
     public Task<BookingPolicyDetails> Update(SaveBookingPolicyRequest request, CancellationToken cancellationToken) =>
         administration.SavePolicyAsync(request, cancellationToken);
 }
