@@ -247,7 +247,7 @@
   }
 
   .wbp-dashboard-workspace .wbp-content { padding: 2rem !important; }
-  .wbp-dashboard-sidebar-collapsed { grid-template-columns: minmax(0, 1fr); }
+  .wbp-workspace.wbp-workspace-sidebar-collapsed { grid-template-columns: minmax(0, 1fr); }
 }
 
 .wbp-room-guide > summary { cursor: pointer; color: var(--wbp-accent-dark); }
@@ -312,4 +312,74 @@
 @media (prefers-reduced-motion: reduce) {
   .wbp-notification-bell { transition: none; }
   .wbp-notification-bell:hover { transform: none; }
+}
+
+.wbp-workspace-layout { --wbp-workspace-header-height: 4.8125rem; }
+
+.wbp-workspace-header {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  min-height: var(--wbp-workspace-header-height);
+}
+
+.wbp-workspace-header .container-fluid { flex-wrap: nowrap; }
+.wbp-workspace-header .container-fluid > div { flex: none; }
+
+.wbp-workspace-greeting {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  gap: .5rem;
+}
+
+.wbp-workspace-skip { z-index: 1031; }
+
+.wbp-workspace .wbp-content {
+  scroll-margin-top: var(--wbp-workspace-header-height);
+}
+
+.wbp-workspace .wbp-sidebar {
+  position: sticky;
+  top: var(--wbp-workspace-header-height);
+  z-index: 1025;
+  max-height: calc(100dvh - var(--wbp-workspace-header-height));
+  overflow-y: auto;
+}
+
+@media (max-width: 991.98px) {
+  .wbp-workspace .wbp-sidebar {
+    position: fixed;
+    inset-inline-start: 0;
+    bottom: 0;
+    width: min(18rem, 85vw);
+  }
+
+  .wbp-sidebar-backdrop {
+    position: fixed;
+    inset: var(--wbp-workspace-header-height) 0 0;
+    z-index: 1024;
+    background: rgb(0 0 0 / 25%);
+  }
+}
+
+@media (min-width: 992px) {
+  .wbp-workspace .wbp-sidebar {
+    align-self: start;
+    height: calc(100dvh - var(--wbp-workspace-header-height));
+  }
+}
+
+.wbp-resource-type-toggle {
+  --bs-btn-color: #36549c;
+  --bs-btn-bg: #e8f0fe;
+  --bs-btn-hover-color: #36549c;
+  --bs-btn-hover-bg: #dbe8ff;
+}
+
+.wbp-resource-type-toggle[aria-pressed="true"] {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #36549c;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #36549c;
 }
