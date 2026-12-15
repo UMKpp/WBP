@@ -28,6 +28,7 @@ function CalendarBooking({ booking }: { booking: Booking }) {
 export function CalendarPage() {
   const today = localDate(new Date())
   const [selectedDate, setSelectedDate] = useState(today)
+  const [draft, setDraft] = useState<{ field: string; value: string }>()
   const bookings = useQuery({ queryKey: ['bookings', 'calendar'], queryFn: ({ signal }) => getCalendarBookings(signal) })
   const [year, monthNumber, selectedDay] = selectedDate.split('-').map(Number)
   const month = monthNumber - 1
@@ -49,33 +50,34 @@ export function CalendarPage() {
   })
   const selected = days[selectedDay - 1]
 
-  function selectMonth(nextYear: number, nextMonth: number) {
+  function selectDate(nextYear: number, nextMonth: number, nextDay: number) {
     const lastDay = new Date(nextYear, nextMonth + 1, 0).getDate()
-    setSelectedDate(localDate(new Date(nextYear, nextMonth, Math.min(selectedDay, lastDay))))
+    setSelectedDate(localDate(new Date(nextYear, nextMonth, Math.min(nextDay, lastDay))))
   }
+
+  const selectors = [
+    { label: 'Year', value: year, min: 1000, max: 9999, update: (value: number) => selectDate(value, month, selectedDay) },
+    { label: 'Month', value: monthNumber, min: 1, max: 12, update: (value: number) => selectDate(year, value - 1, selectedDay) },
+    { label: 'Date', value: selectedDay, min: 1, max: daysInMonth, update: (value: number) => selectDate(year, month, value) },
+  ]
 
   return <section className="wbp-calendar-page">
     <PageHeading title="Booking calendar" />
     <div className="wbp-calendar-selectors d-flex flex-wrap gap-2 mb-4">
-      <label className="form-label">Year
-        <input key={year} className="form-control" type="number" min={1000} max={9999} defaultValue={year}
-          onBlur={event => {
-            const nextYear = event.currentTarget.valueAsNumber
-            if (Number.isInteger(nextYear) && event.currentTarget.validity.valid) selectMonth(nextYear, month)
-            else event.currentTarget.value = String(year)
-          }} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} />
-      </label>
-      <label className="form-label">Month
-        <select className="form-select" value={month} onChange={event => selectMonth(year, Number(event.target.value))}>
-          {months.map((name, index) => <option value={index} key={name}>{name}</option>)}
-        </select>
-      </label>
-      <label className="form-label">Date
-        <input className="form-control" type="date" min="1000-01-01" max="9999-12-31" value={selectedDate}
+      {selectors.map(field => <label className="form-label" key={field.label}>{field.label}
+        <input className="form-control" type="number" min={field.min} max={field.max} step={1}
+          value={draft?.field === field.label ? draft.value : field.value}
           onChange={event => {
-            if (event.currentTarget.value && event.currentTarget.validity.valid) setSelectedDate(event.currentTarget.value)
-          }} />
-      </label>
+            const { value, valueAsNumber, validity } = event.currentTarget
+            if (validity.valid && Number.isInteger(valueAsNumber)) {
+              field.update(valueAsNumber)
+              setDraft(undefined)
+            } else {
+              setDraft({ field: field.label, value })
+            }
+          }} onBlur={() => setDraft(undefined)}
+          onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} />
+      </label>)}
     </div>
     {bookings.isPending && <LoadingState message="Loading bookings..." />}
     {bookings.isError && <ErrorState message={errorMessage(bookings.error)} retry={() => { void bookings.refetch() }} />}
