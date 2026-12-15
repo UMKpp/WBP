@@ -17,6 +17,11 @@ public static class DatabaseSeed
         };
 
         await using var transaction = await database.Database.BeginTransactionAsync();
+        var monitorId = await database.Amenities.Where(amenity => amenity.Name == "Monitor")
+            .Select(amenity => amenity.Id).SingleAsync();
+        var resourcesWithMonitor = (await database.ResourceAmenities.Where(link => link.AmenityId == monitorId)
+            .Select(link => link.ResourceId).ToListAsync()).ToHashSet();
+
         foreach (var office in offices)
         {
             if (!await database.Offices.AnyAsync(current => current.Id == office.Id))
@@ -64,6 +69,11 @@ public static class DatabaseSeed
                     desk.Name = name;
                     desk.Capacity = 1;
                     desk.IsActive = true;
+
+                    if (resourcesWithMonitor.Add(desk.Id))
+                    {
+                        database.ResourceAmenities.Add(new ResourceAmenity { ResourceId = desk.Id, AmenityId = monitorId });
+                    }
                 }
             }
         }
