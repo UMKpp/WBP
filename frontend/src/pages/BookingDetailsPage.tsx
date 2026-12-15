@@ -19,6 +19,23 @@ const auditSnapshot = z.object({
   reason: z.string().nullish(),
 })
 
+const bookingDateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' })
+const bookingTimeFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+
+function formatBookingPeriod(startTimeUtc?: string, endTimeUtc?: string) {
+  if (!startTimeUtc || !endTimeUtc) return undefined
+  const start = new Date(startTimeUtc)
+  const end = new Date(endTimeUtc)
+  if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) return undefined
+
+  const startDate = bookingDateFormat.format(start)
+  const endDate = bookingDateFormat.format(end)
+  return {
+    date: startDate === endDate ? startDate : `${startDate} - ${endDate}`,
+    time: `${bookingTimeFormat.format(start)} - ${bookingTimeFormat.format(end)}`,
+  }
+}
+
 function readSnapshot(text: string | null) {
   if (!text) return undefined
   try {
@@ -34,13 +51,15 @@ type AuditSnapshot = z.infer<typeof auditSnapshot>
 function describeAudit(before?: AuditSnapshot, after?: AuditSnapshot) {
   const changes: string[] = []
   if (before?.resourceId && after?.resourceId && before.resourceId !== after.resourceId) changes.push('Workspace changed')
-  if (after?.startTimeUtc && after.endTimeUtc && Number.isFinite(Date.parse(after.startTimeUtc)) &&
-    Number.isFinite(Date.parse(after.endTimeUtc)) && (after.startTimeUtc !== before?.startTimeUtc || after.endTimeUtc !== before?.endTimeUtc)) {
-    if (before?.startTimeUtc && before.endTimeUtc && Number.isFinite(Date.parse(before.startTimeUtc)) &&
-      Number.isFinite(Date.parse(before.endTimeUtc))) {
-      changes.push(`Previous time: ${formatDateTime(before.startTimeUtc)} to ${formatDateTime(before.endTimeUtc)}`)
+  const bookedPeriod = formatBookingPeriod(after?.startTimeUtc, after?.endTimeUtc)
+  if (bookedPeriod && (after?.startTimeUtc !== before?.startTimeUtc || after?.endTimeUtc !== before?.endTimeUtc)) {
+    const previousPeriod = formatBookingPeriod(before?.startTimeUtc, before?.endTimeUtc)
+    if (previousPeriod && previousPeriod.date !== bookedPeriod.date) {
+      changes.push(`Previous booking date: ${previousPeriod.date}`, `Previous booking time: ${previousPeriod.time}`)
     }
-    changes.push(`Booked time: ${formatDateTime(after.startTimeUtc)} to ${formatDateTime(after.endTimeUtc)}`)
+    changes.push(`Booking date: ${bookedPeriod.date}`)
+    if (previousPeriod?.date === bookedPeriod.date) changes.push(`Previous booking time: ${previousPeriod.time}`)
+    changes.push(`Booking time: ${bookedPeriod.time}`)
   }
   if (after?.reason) changes.push(`Reason: ${after.reason}`)
   return changes
@@ -72,6 +91,7 @@ export function BookingDetailsPage() {
     return <><ErrorState message={errorMessage(booking.error)} retry={() => { void booking.refetch() }} /><Link to="/bookings">My bookings</Link></>
   }
   const details = booking.data
+  const period = formatBookingPeriod(details.startTimeUtc, details.endTimeUtc)
   const notice: unknown = location.state?.notice
   const ownId = auth.status === 'authenticated' ? auth.user.id : null
   return (
@@ -83,8 +103,8 @@ export function BookingDetailsPage() {
           <h2 className="h4 mb-0 text-break">{details.resourceName}</h2><StatusBadge status={details.status} resourceId={details.resourceId} />
         </div>
         <dl className="row mb-2">
-          <dt className="col-sm-3">Start</dt><dd className="col-sm-9">{formatDateTime(details.startTimeUtc)}</dd>
-          <dt className="col-sm-3">End</dt><dd className="col-sm-9">{formatDateTime(details.endTimeUtc)}</dd>
+          <dt className="col-sm-3">Booking date</dt><dd className="col-sm-9">{period?.date}</dd>
+          <dt className="col-sm-3">Booking time</dt><dd className="col-sm-9">{period?.time}</dd>
           <dt className="col-sm-3">Booking type</dt><dd className="col-sm-9">{details.recurrenceId ? 'Weekly occurrence' : 'Single booking'}</dd>
         </dl>
         {cancel.isError && <ErrorState message={errorMessage(cancel.error)} />}
