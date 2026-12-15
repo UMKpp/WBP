@@ -77,7 +77,7 @@ export function App() {
               <Route path="/dashboard/employee" element={<EmployeeDashboardPage />} />
               <Route path="/availability" element={<AvailabilityPage />} />
               <Route path="/bookings" element={<BookingsPage key="upcoming" />} />
-              <Route path="/bookings/history" element={<BookingsPage key="history" view="history" />} />
+              <Route path="/bookings/history" element={<Navigate to="/bookings/calendar" replace />} />
               <Route path="/bookings/calendar" element={<BookingsPage key="calendar" view="calendar" />} />
               <Route path="/bookings/new" element={<NewBookingPage />} />
               <Route path="/bookings/:bookingId" element={<BookingDetailsPage />} />
