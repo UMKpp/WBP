@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Outlet, Route, Routes } from 'react-router'
+import { Navigate, Outlet, Route, Routes } from 'react-router'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { getAuthState, restoreSession, subscribe } from './auth/session'
 import { PublicLayout } from './components/PublicLayout'
@@ -11,7 +11,6 @@ import { BookingApprovalsPage } from './pages/BookingApprovalsPage'
 import { BookingDetailsPage } from './pages/BookingDetailsPage'
 import { EditBookingPage, NewBookingPage } from './pages/BookingFormPage'
 import { BookingsPage } from './pages/BookingsPage'
-import { CalendarPage } from './pages/CalendarPage'
 import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { DashboardRedirect } from './pages/DashboardPage'
 import { AdminDashboardPage } from './pages/AdminDashboardPage'
@@ -78,11 +77,12 @@ export function App() {
               <Route path="/dashboard/employee" element={<EmployeeDashboardPage />} />
               <Route path="/availability" element={<AvailabilityPage />} />
               <Route path="/bookings" element={<BookingsPage key="upcoming" />} />
-              <Route path="/bookings/history" element={<BookingsPage key="history" history />} />
+              <Route path="/bookings/history" element={<BookingsPage key="history" view="history" />} />
+              <Route path="/bookings/calendar" element={<BookingsPage key="calendar" view="calendar" />} />
               <Route path="/bookings/new" element={<NewBookingPage />} />
               <Route path="/bookings/:bookingId" element={<BookingDetailsPage />} />
               <Route path="/bookings/:bookingId/edit" element={<EditBookingPage />} />
-              <Route path="/calendar" element={<CalendarPage />} />
+              <Route path="/calendar" element={<Navigate to="/bookings/calendar" replace />} />
               <Route path="/notifications" element={<NotificationsPage />} />
             </Route>
             <Route element={<ProtectedRoute role="Manager" />}>
