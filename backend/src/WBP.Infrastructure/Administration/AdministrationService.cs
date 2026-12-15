@@ -87,6 +87,11 @@ public sealed class AdministrationService(ApplicationDbContext database, UserMan
         var team = await database.Teams.FindAsync([teamId], cancellationToken)
             ?? throw new AdministrationException(AdministrationError.NotFound, "Team not found.");
 
+        if (teamId == DatabaseSeed.DevelopmentTeamId)
+        {
+            throw new AdministrationException(AdministrationError.Conflict, "The default team is required for employee registration.");
+        }
+
         if (team.ManagerId.HasValue || await database.Users.AnyAsync(user => user.TeamId == teamId, cancellationToken))
         {
             throw new AdministrationException(AdministrationError.Conflict,
@@ -107,10 +112,22 @@ public sealed class AdministrationService(ApplicationDbContext database, UserMan
         if (request.ManagerId is Guid managerId)
         {
             var manager = await users.FindByIdAsync(managerId.ToString());
-            if (manager is null || manager.TeamId != teamId || !await users.IsInRoleAsync(manager, WbpRoles.Manager))
+            if (manager is null || !await users.IsInRoleAsync(manager, WbpRoles.Manager))
             {
                 throw new AdministrationException(AdministrationError.InvalidRequest,
-                    "Select a user with the Manager role who belongs to this team.");
+                    "Select a user with the Manager role.");
+            }
+
+            if ((manager.TeamId.HasValue && manager.TeamId != teamId) ||
+                await database.Teams.AnyAsync(other => other.Id != teamId && other.ManagerId == managerId, cancellationToken))
+            {
+                throw new AdministrationException(AdministrationError.Conflict, "This manager is assigned to another team.");
+            }
+
+            if (manager.TeamId is null)
+            {
+                manager.TeamId = teamId;
+                RequireIdentitySuccess(await users.UpdateAsync(manager));
             }
         }
 
@@ -132,7 +149,9 @@ public sealed class AdministrationService(ApplicationDbContext database, UserMan
 
         var user = await FindUserAsync(userId);
         var currentRoles = await users.GetRolesAsync(user);
-        if (currentRoles.Count == 1 && currentRoles[0] == request.Role)
+        var needsDefaultTeam = (request.Role is WbpRoles.Employee or WbpRoles.Manager) &&
+            user.TeamId != DatabaseSeed.DevelopmentTeamId;
+        if (currentRoles.Count == 1 && currentRoles[0] == request.Role && !needsDefaultTeam)
         {
             return;
         }
@@ -162,9 +181,15 @@ public sealed class AdministrationService(ApplicationDbContext database, UserMan
             RequireIdentitySuccess(await users.RemoveFromRolesAsync(user, rolesToRemove));
         }
 
-        if (request.Role != WbpRoles.Manager)
+        if (needsDefaultTeam)
         {
-            await database.Teams.Where(team => team.ManagerId == userId)
+            user.TeamId = DatabaseSeed.DevelopmentTeamId;
+        }
+
+        if (request.Role != WbpRoles.Manager || needsDefaultTeam)
+        {
+            await database.Teams.Where(team => team.ManagerId == userId &&
+                (request.Role != WbpRoles.Manager || team.Id != DatabaseSeed.DevelopmentTeamId))
                 .ExecuteUpdateAsync(update => update.SetProperty(team => team.ManagerId, (Guid?)null), cancellationToken);
         }
 
@@ -190,6 +215,56 @@ public sealed class AdministrationService(ApplicationDbContext database, UserMan
                 .ExecuteUpdateAsync(update => update.SetProperty(team => team.ManagerId, (Guid?)null), cancellationToken);
         }
 
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task UpdateUserProfileAsync(Guid userId, UpdateUserProfileRequest request)
+    {
+        var user = await FindUserAsync(userId);
+        var email = request.Email.Trim();
+        var existingUser = await users.FindByEmailAsync(email);
+        if (existingUser is not null && existingUser.Id != userId)
+        {
+            throw new AdministrationException(AdministrationError.Conflict, "This email address is already in use.");
+        }
+
+        user.FullName = request.FullName.Trim();
+        if (user.Email != email)
+        {
+            if (users.NormalizeEmail(user.Email) != users.NormalizeEmail(email)) user.EmailConfirmed = false;
+            user.Email = email;
+            user.UserName = email;
+        }
+
+        RequireIdentitySuccess(await users.UpdateAsync(user));
+    }
+
+    public async Task DeleteUserAsync(Guid userId, Guid actingAdminId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        var actingAdmin = await FindUserAsync(actingAdminId);
+        if (!await users.IsInRoleAsync(actingAdmin, WbpRoles.Admin))
+        {
+            throw new AdministrationException(AdministrationError.Forbidden, "Administrator access is required.");
+        }
+        if (userId == actingAdminId)
+        {
+            throw new AdministrationException(AdministrationError.Conflict, "You cannot delete your own administrator account.");
+        }
+
+        var user = await FindUserAsync(userId);
+        // The acting administrator is verified above and cannot delete their own account.
+        if (await database.Teams.AnyAsync(team => team.ManagerId == userId, cancellationToken) ||
+            await database.Bookings.AnyAsync(booking => booking.UserId == userId, cancellationToken) ||
+            await database.BookingRecurrences.AnyAsync(recurrence => recurrence.UserId == userId, cancellationToken) ||
+            await database.BookingAuditLogs.AnyAsync(log => log.ChangedByUserId == userId, cancellationToken) ||
+            await database.Notifications.AnyAsync(notification => notification.UserId == userId, cancellationToken))
+        {
+            throw new AdministrationException(AdministrationError.Conflict,
+                "This user cannot be deleted while linked to a managed team, bookings, audit history or notifications.");
+        }
+
+        RequireIdentitySuccess(await users.DeleteAsync(user));
         await transaction.CommitAsync(cancellationToken);
     }
 

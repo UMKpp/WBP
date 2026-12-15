@@ -31,7 +31,10 @@ public sealed class AuthController(
             return Problem(statusCode: StatusCodes.Status409Conflict, title: "This email is already registered.");
         }
 
-        var user = new ApplicationUser { FullName = request.FullName.Trim(), Email = email, UserName = email };
+        var user = new ApplicationUser
+        {
+            FullName = request.FullName.Trim(), Email = email, UserName = email, TeamId = DatabaseSeed.DevelopmentTeamId
+        };
         var result = await users.CreateAsync(user, request.Password);
         if (!result.Succeeded)
         {

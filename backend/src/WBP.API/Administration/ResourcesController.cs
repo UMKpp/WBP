@@ -33,6 +33,16 @@ public sealed class ResourcesController(ICatalogService catalog) : ControllerBas
     public Task<ResourceDetails> Update(Guid resourceId, SaveResourceRequest request, CancellationToken cancellationToken) =>
         catalog.SaveResourceAsync(resourceId, request, cancellationToken);
 
+    [HttpDelete("{resourceId:guid}")]
+    [Authorize(Policy = AuthConfiguration.AdminAccess)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(Guid resourceId, CancellationToken cancellationToken)
+    {
+        await catalog.DeleteResourceAsync(resourceId, cancellationToken);
+        return NoContent();
+    }
+
     [HttpPatch("{resourceId:guid}/status")]
     [Authorize(Policy = AuthConfiguration.AdminAccess)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

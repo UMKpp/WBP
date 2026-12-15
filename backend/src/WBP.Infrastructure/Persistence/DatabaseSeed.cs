@@ -6,7 +6,7 @@ namespace WBP.Infrastructure.Persistence;
 
 public static class DatabaseSeed
 {
-    internal static readonly Guid DevelopmentTeamId = Guid.Parse("ae074e54-db72-468d-b306-35c7b42b3f01");
+    public static readonly Guid DevelopmentTeamId = Guid.Parse("ae074e54-db72-468d-b306-35c7b42b3f01");
 
     public static async Task SeedDemoDesksAsync(ApplicationDbContext database)
     {

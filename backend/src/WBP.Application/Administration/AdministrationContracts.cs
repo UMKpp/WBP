@@ -31,6 +31,8 @@ public sealed record CreateTeamRequest([Required, StringLength(100)] string Name
 public sealed record SetTeamManagerRequest([property: System.Text.Json.Serialization.JsonRequired] Guid? ManagerId);
 public sealed record SetUserRoleRequest([Required, RegularExpression(WbpRoles.AllowedRolePattern)] string Role);
 public sealed record SetUserTeamRequest([property: System.Text.Json.Serialization.JsonRequired] Guid? TeamId);
+public sealed record UpdateUserProfileRequest([Required, StringLength(100)] string FullName,
+    [Required, EmailAddress, StringLength(254)] string Email);
 
 public sealed record SaveBookingPolicyRequest(
     [Range(1, int.MaxValue)] int MaximumRoomBookingDurationInMinutes,
@@ -53,6 +55,8 @@ public interface IAdministrationService
     Task SetUserRoleAsync(Guid userId, SetUserRoleRequest request, Guid actingAdminId,
         CancellationToken cancellationToken);
     Task SetUserTeamAsync(Guid userId, SetUserTeamRequest request, CancellationToken cancellationToken);
+    Task UpdateUserProfileAsync(Guid userId, UpdateUserProfileRequest request);
+    Task DeleteUserAsync(Guid userId, Guid actingAdminId, CancellationToken cancellationToken);
     Task<BookingPolicyDetails> GetPolicyAsync(CancellationToken cancellationToken);
     Task<BookingPolicyDetails> SavePolicyAsync(SaveBookingPolicyRequest request, CancellationToken cancellationToken);
 }

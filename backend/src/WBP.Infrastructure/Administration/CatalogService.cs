@@ -318,4 +318,38 @@ public sealed class CatalogService(ApplicationDbContext database) : ICatalogServ
             throw new AdministrationException(AdministrationError.NotFound, "Resource not found.");
         }
     }
+
+    public async Task DeleteResourceAsync(Guid resourceId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        var resource = await database.Resources.FindAsync([resourceId], cancellationToken)
+            ?? throw new AdministrationException(AdministrationError.NotFound, "Resource not found.");
+
+        if (await database.Bookings.AnyAsync(booking => booking.ResourceId == resourceId, cancellationToken))
+        {
+            throw new AdministrationException(AdministrationError.Conflict,
+                "This resource has booking records. Deactivate it to preserve its booking history.");
+        }
+
+        database.Resources.Remove(resource);
+        await database.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task DeleteAmenityAsync(Guid amenityId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        var amenity = await database.Amenities.FindAsync([amenityId], cancellationToken)
+            ?? throw new AdministrationException(AdministrationError.NotFound, "Amenity not found.");
+
+        if (await database.ResourceAmenities.AnyAsync(link => link.AmenityId == amenityId, cancellationToken))
+        {
+            throw new AdministrationException(AdministrationError.Conflict,
+                "Remove this amenity from all resources before deleting it.");
+        }
+
+        database.Amenities.Remove(amenity);
+        await database.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
 }

@@ -80,4 +80,6 @@ public interface ICatalogService
     Task<ResourceDetails> GetResourceAsync(Guid resourceId, bool canViewInactive, CancellationToken cancellationToken);
     Task<ResourceDetails> SaveResourceAsync(Guid? resourceId, SaveResourceRequest request, CancellationToken cancellationToken);
     Task SetResourceStatusAsync(Guid resourceId, SetResourceStatusRequest request, CancellationToken cancellationToken);
+    Task DeleteResourceAsync(Guid resourceId, CancellationToken cancellationToken);
+    Task DeleteAmenityAsync(Guid amenityId, CancellationToken cancellationToken);
 }

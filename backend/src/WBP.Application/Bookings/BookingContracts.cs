@@ -79,7 +79,7 @@ public interface IBookingStore
     Task<bool> HasElapsedTeamApprovedBookingsAsync(Guid managerId, DateTime nowUtc, CancellationToken cancellationToken);
     Task<List<Booking>> ListElapsedTeamApprovedBookingsAsync(Guid managerId, DateTime nowUtc, CancellationToken cancellationToken);
     Task<TeamBookingPage> ListTeamBookingsAsync(Guid managerId, BookingListQuery query, CancellationToken cancellationToken);
-    Task<Guid?> FindTeamManagerAsync(Guid userId, CancellationToken cancellationToken);
+    Task<List<Guid>> FindTeamApproversAsync(Guid userId, CancellationToken cancellationToken);
     Task<BookingRecurrence?> FindRecurrenceAsync(Guid recurrenceId, CancellationToken cancellationToken);
     Task<BookingAuditPage> ListAuditAsync(Guid bookingId, Guid? ownerId, AuditListQuery query, CancellationToken cancellationToken);
     void AddRecurrence(BookingRecurrence recurrence);

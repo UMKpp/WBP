@@ -262,8 +262,8 @@ public sealed class BookingService(IBookingStore store, TimeProvider clock)
             RecordAudit(booking, userId, bookingId is null ? "Created" : "Updated", previousValues, nowUtc);
             if (booking.Status == BookingStatus.Pending)
             {
-                var managerId = await store.FindTeamManagerAsync(userId, cancellationToken);
-                if (managerId is Guid recipientId && recipientId != userId)
+                var approverIds = await store.FindTeamApproversAsync(userId, cancellationToken);
+                foreach (var recipientId in approverIds)
                 {
                     Notify(recipientId, booking.Id, "A team booking is awaiting your approval.", nowUtc);
                 }

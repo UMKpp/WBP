@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using WBP.Application.Administration;
 using WBP.Application.Bookings;
 using WBP.Domain.Entities;
 using WBP.Domain.Enums;
@@ -165,9 +166,17 @@ public sealed class BookingStore(ApplicationDbContext database) : IBookingStore
         return new TeamBookingPage(items, query.Page, query.PageSize, totalCount);
     }
 
-    public Task<Guid?> FindTeamManagerAsync(Guid userId, CancellationToken cancellationToken) =>
-        database.Users.Where(user => user.Id == userId && user.TeamId != null)
-            .Select(user => user.Team!.ManagerId).SingleOrDefaultAsync(cancellationToken);
+    public async Task<List<Guid>> FindTeamApproversAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var team = await database.Users.Where(user => user.Id == userId && user.TeamId != null)
+            .Select(user => new { user.TeamId, user.Team!.ManagerId }).SingleOrDefaultAsync(cancellationToken);
+        if (team?.TeamId == DatabaseSeed.DevelopmentTeamId)
+        {
+            return await DefaultTeamManagerIds().Where(managerId => managerId != userId).ToListAsync(cancellationToken);
+        }
+
+        return team?.ManagerId is Guid managerId && managerId != userId ? [managerId] : [];
+    }
 
     public async Task<BookingRecurrence?> FindRecurrenceAsync(Guid recurrenceId, CancellationToken cancellationToken) =>
         await database.BookingRecurrences.FindAsync([recurrenceId], cancellationToken);
@@ -190,9 +199,22 @@ public sealed class BookingStore(ApplicationDbContext database) : IBookingStore
         return new BookingAuditPage(items, query.Page, query.PageSize, totalCount);
     }
 
-    private IQueryable<Booking> TeamBookings(Guid managerId) =>
-        database.Bookings.Where(booking => database.Users.Any(user =>
-            user.Id == booking.UserId && user.TeamId != null && user.Team!.ManagerId == managerId));
+    private IQueryable<Booking> TeamBookings(Guid managerId)
+    {
+        var isDefaultTeamManager = DefaultTeamManagerIds().Where(id => id == managerId);
+        return database.Bookings.Where(booking => database.Users.Any(user =>
+            user.Id == booking.UserId && user.TeamId != null &&
+            (user.TeamId == DatabaseSeed.DevelopmentTeamId
+                ? isDefaultTeamManager.Any()
+                : user.Team!.ManagerId == managerId)));
+    }
+
+    private IQueryable<Guid> DefaultTeamManagerIds() =>
+        from user in database.Users
+        join assignment in database.UserRoles on user.Id equals assignment.UserId
+        join role in database.Roles on assignment.RoleId equals role.Id
+        where user.TeamId == DatabaseSeed.DevelopmentTeamId && role.Name == WbpRoles.Manager
+        select user.Id;
 
     public void AddRecurrence(BookingRecurrence recurrence) => database.BookingRecurrences.Add(recurrence);
     public void AddNotification(Notification notification) => database.Notifications.Add(notification);
