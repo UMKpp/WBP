@@ -255,7 +255,7 @@ export function AvailabilityPage() {
       {filters && availability.isFetching && <LoadingState message="Checking availability..." />}
       {availability.isError && <ErrorState message={errorMessage(availability.error)}
         retry={() => { void availability.refetch() }} />}
-      {availability.data?.length === 0 && <EmptyState title="No matching resources">Try a different office or fewer filters.</EmptyState>}
+      {availability.data?.length === 0 && <EmptyState title="No matching resources" />}
       {availability.data && availability.data.length > 0 && (
         <section aria-label="Availability results" className="d-grid gap-3">
           {filters && <h2 className="h5 mb-0">Availability from {formatDateTime(filters.startTimeUtc)} to {formatDateTime(filters.endTimeUtc)}</h2>}
