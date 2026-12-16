@@ -1,6 +1,6 @@
 import { authenticatedRequest } from '../auth/session'
 import type {
-  AuditEntry, AvailabilitySlot, Booking, BookingStatus, CatalogItem, Notification, Page,
+  AuditEntry, AvailabilitySlot, Booking, CatalogItem, Notification, Page,
   RecurringBookingResult, Resource, ResourceAvailability, SaveBooking,
 } from '../types/bookings'
 
@@ -14,11 +14,10 @@ export interface AvailabilityFilters {
   amenityIds: string[]
 }
 
-export interface BookingListFilters {
+interface BookingListFilters {
   history?: boolean
   page?: number
   pageSize?: number
-  status?: BookingStatus
 }
 
 export function getBookings(filters: BookingListFilters = {}, signal?: AbortSignal) {
@@ -26,7 +25,6 @@ export function getBookings(filters: BookingListFilters = {}, signal?: AbortSign
     page: String(filters.page ?? 1),
     pageSize: String(filters.pageSize ?? 20),
   })
-  if (filters.status) params.set('status', String(filters.status))
   return authenticatedRequest<Page<Booking>>(`bookings${filters.history ? '/history' : ''}?${params}`, { signal })
 }
 
@@ -70,7 +68,7 @@ export const cancelBooking = (id: string) =>
 export const createRecurring = (body: SaveBooking & { occurrenceCount: number }) =>
   authenticatedRequest<RecurringBookingResult>('bookings/recurring', { method: 'POST', body })
 
-export async function getCatalog<T = CatalogItem>(path: 'offices' | 'amenities' | 'floors' | 'resources?isActive=true' | 'resources?isActive=true&type=1' | 'resources?isActive=true&type=2',
+export async function getCatalog<T = CatalogItem>(path: 'offices' | 'amenities' | 'floors' | 'resources?isActive=true' | 'resources?isActive=true&type=1',
   signal?: AbortSignal): Promise<T[]> {
   const items: T[] = []
   const separator = path.includes('?') ? '&' : '?'
