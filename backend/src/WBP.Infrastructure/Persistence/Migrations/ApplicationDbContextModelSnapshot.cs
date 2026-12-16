@@ -15,7 +15,7 @@ namespace WBP.Infrastructure.Persistence.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.14");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
                 {
@@ -315,6 +315,12 @@ namespace WBP.Infrastructure.Persistence.Migrations
                             Id = new Guid("640bea14-4ffd-409a-8499-000000000005"),
                             FloorNumber = 1,
                             OfficeId = new Guid("640bea14-4ffd-409a-8499-000000000002")
+                        },
+                        new
+                        {
+                            Id = new Guid("a6f6c663-546f-445c-9d36-e883a720ac06"),
+                            FloorNumber = 2,
+                            OfficeId = new Guid("640bea14-4ffd-409a-8499-000000000002")
                         });
                 });
 
@@ -501,29 +507,38 @@ namespace WBP.Infrastructure.Persistence.Migrations
                     b.HasData(
                         new
                         {
-                            Id = new Guid("640bea14-4ffd-409a-8499-000000000006"),
-                            Capacity = 12,
+                            Id = new Guid("640bea14-4ffd-409a-8499-000000000008"),
+                            Capacity = 6,
                             FloorId = new Guid("640bea14-4ffd-409a-8499-000000000003"),
                             IsActive = true,
-                            Name = "Lotus",
+                            Name = "Jupiter",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("7494ed94-300d-4ac7-b5ed-6ac26e5fa881"),
+                            Capacity = 8,
+                            FloorId = new Guid("640bea14-4ffd-409a-8499-000000000003"),
+                            IsActive = true,
+                            Name = "Satellite",
                             Type = 1
                         },
                         new
                         {
                             Id = new Guid("640bea14-4ffd-409a-8499-000000000007"),
                             Capacity = 8,
-                            FloorId = new Guid("640bea14-4ffd-409a-8499-000000000004"),
+                            FloorId = new Guid("640bea14-4ffd-409a-8499-000000000005"),
                             IsActive = true,
-                            Name = "Orchid",
+                            Name = "Satern",
                             Type = 1
                         },
                         new
                         {
-                            Id = new Guid("640bea14-4ffd-409a-8499-000000000008"),
-                            Capacity = 6,
-                            FloorId = new Guid("640bea14-4ffd-409a-8499-000000000005"),
+                            Id = new Guid("640bea14-4ffd-409a-8499-000000000006"),
+                            Capacity = 12,
+                            FloorId = new Guid("a6f6c663-546f-445c-9d36-e883a720ac06"),
                             IsActive = true,
-                            Name = "Jasmine",
+                            Name = "Pluto",
                             Type = 1
                         },
                         new
@@ -532,7 +547,7 @@ namespace WBP.Infrastructure.Persistence.Migrations
                             Capacity = 1,
                             FloorId = new Guid("640bea14-4ffd-409a-8499-000000000003"),
                             IsActive = true,
-                            Name = "Hot Desk 1",
+                            Name = "COL1F01",
                             Type = 2
                         },
                         new
@@ -541,7 +556,7 @@ namespace WBP.Infrastructure.Persistence.Migrations
                             Capacity = 1,
                             FloorId = new Guid("640bea14-4ffd-409a-8499-000000000004"),
                             IsActive = true,
-                            Name = "Hot Desk 2",
+                            Name = "COL2F01",
                             Type = 2
                         },
                         new
@@ -550,7 +565,7 @@ namespace WBP.Infrastructure.Persistence.Migrations
                             Capacity = 1,
                             FloorId = new Guid("640bea14-4ffd-409a-8499-000000000005"),
                             IsActive = true,
-                            Name = "Hot Desk 3",
+                            Name = "KAN1F01",
                             Type = 2
                         });
                 });
@@ -572,12 +587,42 @@ namespace WBP.Infrastructure.Persistence.Migrations
                     b.HasData(
                         new
                         {
-                            ResourceId = new Guid("640bea14-4ffd-409a-8499-000000000006"),
+                            ResourceId = new Guid("640bea14-4ffd-409a-8499-000000000008"),
+                            AmenityId = new Guid("640bea14-4ffd-409a-8499-000000000012")
+                        },
+                        new
+                        {
+                            ResourceId = new Guid("640bea14-4ffd-409a-8499-000000000008"),
+                            AmenityId = new Guid("640bea14-4ffd-409a-8499-000000000013")
+                        },
+                        new
+                        {
+                            ResourceId = new Guid("7494ed94-300d-4ac7-b5ed-6ac26e5fa881"),
+                            AmenityId = new Guid("640bea14-4ffd-409a-8499-000000000012")
+                        },
+                        new
+                        {
+                            ResourceId = new Guid("7494ed94-300d-4ac7-b5ed-6ac26e5fa881"),
+                            AmenityId = new Guid("640bea14-4ffd-409a-8499-000000000013")
+                        },
+                        new
+                        {
+                            ResourceId = new Guid("640bea14-4ffd-409a-8499-000000000007"),
                             AmenityId = new Guid("640bea14-4ffd-409a-8499-000000000012")
                         },
                         new
                         {
                             ResourceId = new Guid("640bea14-4ffd-409a-8499-000000000007"),
+                            AmenityId = new Guid("640bea14-4ffd-409a-8499-000000000013")
+                        },
+                        new
+                        {
+                            ResourceId = new Guid("640bea14-4ffd-409a-8499-000000000006"),
+                            AmenityId = new Guid("640bea14-4ffd-409a-8499-000000000012")
+                        },
+                        new
+                        {
+                            ResourceId = new Guid("640bea14-4ffd-409a-8499-000000000006"),
                             AmenityId = new Guid("640bea14-4ffd-409a-8499-000000000013")
                         },
                         new
