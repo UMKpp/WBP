@@ -25,7 +25,6 @@ const glyphs = {
   booking: '\ue362',
   save: '\ue6c4',
   close: '\ue5e8',
-  history: '\uf3fa',
   addUser: '\uf4fa',
 } as const
 
