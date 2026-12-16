@@ -41,26 +41,48 @@ public static class DatabaseSeed
 
                 var resources = await database.Resources.Where(resource => resource.FloorId == floor.Id)
                     .OrderBy(resource => resource.Name).ThenBy(resource => resource.Id).ToListAsync();
-                var desks = resources.Where(resource => resource.Type == ResourceType.Desk).ToList();
-                var names = Enumerable.Range(1, 5).Select(number => $"{office.Code}{floorNumber}F{number:D2}").ToArray();
-                if (desks.Count > names.Length || resources.Any(resource =>
-                    resource.Type != ResourceType.Desk && names.Contains(resource.Name, StringComparer.OrdinalIgnoreCase)))
+                var names = new string[5];
+                for (var deskNumber = 0; deskNumber < names.Length; deskNumber++)
                 {
-                    throw new InvalidOperationException($"Desk names or existing desk count conflict on {office.Code} floor {floorNumber}.");
+                    names[deskNumber] = $"{office.Code}{floorNumber}F{deskNumber + 1:D2}";
                 }
 
-                var unmatchedDesks = new Queue<Resource>(desks.Where(desk =>
-                    !names.Contains(desk.Name, StringComparer.OrdinalIgnoreCase)));
-                foreach (var name in names)
+                var namedDesks = new Resource?[names.Length];
+                var unmatchedDesks = new List<Resource>();
+                foreach (var resource in resources)
                 {
-                    var matches = desks.Where(desk => string.Equals(desk.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
-                    if (matches.Count > 1)
+                    var nameIndex = Array.FindIndex(names, name => string.Equals(resource.Name, name, StringComparison.OrdinalIgnoreCase));
+                    if (nameIndex < 0)
                     {
-                        throw new InvalidOperationException($"Multiple existing desks use the name {name}.");
+                        if (resource.Type == ResourceType.Desk)
+                        {
+                            unmatchedDesks.Add(resource);
+                        }
+                        continue;
                     }
 
-                    var desk = matches.SingleOrDefault();
-                    if (desk is null && !unmatchedDesks.TryDequeue(out desk))
+                    if (resource.Type != ResourceType.Desk || namedDesks[nameIndex] is not null)
+                    {
+                        throw new InvalidOperationException($"More than one resource uses the desk name {resource.Name}, or it belongs to a room.");
+                    }
+                    namedDesks[nameIndex] = resource;
+                }
+
+                if (unmatchedDesks.Count > namedDesks.Count(desk => desk is null))
+                {
+                    throw new InvalidOperationException($"Too many desks exist on {office.Code} floor {floorNumber}.");
+                }
+
+                var nextUnmatchedDesk = 0;
+                for (var nameIndex = 0; nameIndex < names.Length; nameIndex++)
+                {
+                    var name = names[nameIndex];
+                    var desk = namedDesks[nameIndex];
+                    if (desk is null && nextUnmatchedDesk < unmatchedDesks.Count)
+                    {
+                        desk = unmatchedDesks[nextUnmatchedDesk++];
+                    }
+                    if (desk is null)
                     {
                         desk = new Resource { Id = Guid.NewGuid(), FloorId = floor.Id, Name = name, Type = ResourceType.Desk };
                         database.Resources.Add(desk);
@@ -90,28 +112,37 @@ public static class DatabaseSeed
         var colomboSecondFloor = new Floor { Id = Guid.Parse("640bea14-4ffd-409a-8499-000000000004"), OfficeId = colombo.Id, FloorNumber = 2 };
         var kandyFirstFloor = new Floor { Id = Guid.Parse("640bea14-4ffd-409a-8499-000000000005"), OfficeId = kandy.Id, FloorNumber = 1 };
 
+        var kandySecondFloor = new Floor { Id = Guid.Parse("a6f6c663-546f-445c-9d36-e883a720ac06"), OfficeId = kandy.Id, FloorNumber = 2 };
+
         builder.Entity<Team>().HasData(new Team { Id = DevelopmentTeamId, Name = "Development" });
         builder.Entity<Office>().HasData(colombo, kandy);
-        builder.Entity<Floor>().HasData(colomboFirstFloor, colomboSecondFloor, kandyFirstFloor);
-        var lotusMeetingRoom = new Resource { Id = Guid.Parse("640bea14-4ffd-409a-8499-000000000006"), FloorId = colomboFirstFloor.Id, Name = "Lotus", Type = ResourceType.Room, Capacity = 12, IsActive = true };
-        var orchidMeetingRoom = new Resource { Id = Guid.Parse("640bea14-4ffd-409a-8499-000000000007"), FloorId = colomboSecondFloor.Id, Name = "Orchid", Type = ResourceType.Room, Capacity = 8, IsActive = true };
-        var colomboFirstFloorHotDesk = new Resource { Id = Guid.Parse("640bea14-4ffd-409a-8499-000000000009"), FloorId = colomboFirstFloor.Id, Name = "Hot Desk 1", Type = ResourceType.Desk, Capacity = 1, IsActive = true };
+        builder.Entity<Floor>().HasData(colomboFirstFloor, colomboSecondFloor, kandyFirstFloor, kandySecondFloor);
+
+        Resource[] rooms =
+        [
+            new() { Id = Guid.Parse("640bea14-4ffd-409a-8499-000000000008"), FloorId = colomboFirstFloor.Id, Name = "Jupiter", Type = ResourceType.Room, Capacity = 6, IsActive = true },
+            new() { Id = Guid.Parse("7494ed94-300d-4ac7-b5ed-6ac26e5fa881"), FloorId = colomboFirstFloor.Id, Name = "Satellite", Type = ResourceType.Room, Capacity = 8, IsActive = true },
+            new() { Id = Guid.Parse("640bea14-4ffd-409a-8499-000000000007"), FloorId = kandyFirstFloor.Id, Name = "Satern", Type = ResourceType.Room, Capacity = 8, IsActive = true },
+            new() { Id = Guid.Parse("640bea14-4ffd-409a-8499-000000000006"), FloorId = kandySecondFloor.Id, Name = "Pluto", Type = ResourceType.Room, Capacity = 12, IsActive = true }
+        ];
+        var colomboFirstFloorDesk = new Resource { Id = Guid.Parse("640bea14-4ffd-409a-8499-000000000009"), FloorId = colomboFirstFloor.Id, Name = "COL1F01", Type = ResourceType.Desk, Capacity = 1, IsActive = true };
+        builder.Entity<Resource>().HasData(rooms);
         builder.Entity<Resource>().HasData(
-            lotusMeetingRoom,
-            orchidMeetingRoom,
-            new Resource { Id = Guid.Parse("640bea14-4ffd-409a-8499-000000000008"), FloorId = kandyFirstFloor.Id, Name = "Jasmine", Type = ResourceType.Room, Capacity = 6, IsActive = true },
-            colomboFirstFloorHotDesk,
-            new Resource { Id = Guid.Parse("640bea14-4ffd-409a-8499-000000000010"), FloorId = colomboSecondFloor.Id, Name = "Hot Desk 2", Type = ResourceType.Desk, Capacity = 1, IsActive = true },
-            new Resource { Id = Guid.Parse("640bea14-4ffd-409a-8499-000000000011"), FloorId = kandyFirstFloor.Id, Name = "Hot Desk 3", Type = ResourceType.Desk, Capacity = 1, IsActive = true });
+            colomboFirstFloorDesk,
+            new Resource { Id = Guid.Parse("640bea14-4ffd-409a-8499-000000000010"), FloorId = colomboSecondFloor.Id, Name = "COL2F01", Type = ResourceType.Desk, Capacity = 1, IsActive = true },
+            new Resource { Id = Guid.Parse("640bea14-4ffd-409a-8499-000000000011"), FloorId = kandyFirstFloor.Id, Name = "KAN1F01", Type = ResourceType.Desk, Capacity = 1, IsActive = true });
 
         var projector = new Amenity { Id = Guid.Parse("640bea14-4ffd-409a-8499-000000000012"), Name = "Projector" };
         var whiteboard = new Amenity { Id = Guid.Parse("640bea14-4ffd-409a-8499-000000000013"), Name = "Whiteboard" };
         var monitor = new Amenity { Id = Guid.Parse("640bea14-4ffd-409a-8499-000000000014"), Name = "Monitor" };
         builder.Entity<Amenity>().HasData(projector, whiteboard, monitor);
-        builder.Entity<ResourceAmenity>().HasData(
-            new ResourceAmenity { ResourceId = lotusMeetingRoom.Id, AmenityId = projector.Id },
-            new ResourceAmenity { ResourceId = orchidMeetingRoom.Id, AmenityId = whiteboard.Id },
-            new ResourceAmenity { ResourceId = colomboFirstFloorHotDesk.Id, AmenityId = monitor.Id });
+        foreach (var room in rooms)
+        {
+            builder.Entity<ResourceAmenity>().HasData(
+                new ResourceAmenity { ResourceId = room.Id, AmenityId = projector.Id },
+                new ResourceAmenity { ResourceId = room.Id, AmenityId = whiteboard.Id });
+        }
+        builder.Entity<ResourceAmenity>().HasData(new ResourceAmenity { ResourceId = colomboFirstFloorDesk.Id, AmenityId = monitor.Id });
         builder.Entity<Policy>().HasData(new Policy
         {
             Id = Guid.Parse("640bea14-4ffd-409a-8499-000000000015"),
