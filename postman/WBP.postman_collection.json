@@ -114,6 +114,26 @@
       "key": "reportEndDateUtc",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "remainingBaseUrl",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "remainingAdminEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "remainingAdminPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "confirmIsolatedDatabase",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -612,1586 +632,3290 @@
       ]
     },
     {
-      "name": "Recurring bookings",
-      "item": [
+      "name": "Remaining Tests",
+      "description": "Run this folder with Collection Runner against a separate HTTPS API configured with a disposable SQLite database. Set remainingBaseUrl to that origin, remainingAdminEmail and remainingAdminPassword to an Admin on that database, and confirmIsolatedDatabase to yes. Trust the local certificate and stop other users from writing to that test database during the run. The runner uses new records and writes the current policy values back unchanged. Cleanup cancels its bookings and deletes records where supported. SQLite retains booking and audit history and dependent fixtures, so retire the disposable database afterwards.",
+      "event": [
         {
-          "name": "Create Recurring Booking",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/bookings/recurring",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "bookings",
-                "recurring"
-              ]
-            },
-            "description": "Request a weekly series and see the result for each date.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"resourceId\": \"{{resourceId}}\",\n  \"startTimeUtc\": \"{{bookingStartUtc}}\",\n  \"endTimeUtc\": \"{{bookingEndUtc}}\",\n  \"occurrenceCount\": 2\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const name = pm.info.requestName;",
+              "if (name !== \"Set Up Test Run\" && pm.variables.get(\"runActive\") !== \"yes\") {",
+              "  console.warn(\"Run the Remaining Tests folder from Set Up Test Run.\");",
+              "  pm.execution.setNextRequest(null);",
+              "  pm.execution.skipRequest();",
+              "}",
+              "if (name !== \"Set Up Test Run\" && name !== \"Clean Up Test Run\") {",
+              "  const missing = (pm.request.url.toString().match(/{{run\\w+}}/g) || [])",
+              "    .map(variable => variable.slice(2, -2))",
+              "    .filter(variable => !pm.variables.get(variable));",
+              "  if (missing.length) {",
+              "    console.warn(\"Missing runner data: \" + missing.join(\", \"));",
+              "    pm.execution.setNextRequest(\"Clean Up Test Run\");",
+              "    pm.execution.skipRequest();",
+              "  }",
+              "}"
+            ]
           }
         }
-      ]
-    },
-    {
-      "name": "Manager approvals",
+      ],
       "item": [
         {
-          "name": "Get Team Bookings",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/manager/bookings?page=1&pageSize=20",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "manager",
-                "bookings"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1"
-                },
-                {
-                  "key": "pageSize",
-                  "value": "20"
-                },
-                {
-                  "key": "status",
-                  "value": "1",
-                  "disabled": true
-                }
-              ]
-            },
-            "description": "List bookings within your team scope."
-          }
-        },
-        {
-          "name": "Reject Booking",
+          "name": "Set Up Test Run",
           "request": {
             "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
             "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-WBP-CSRF",
+                "value": "1"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/manager/bookings/{{bookingId}}/decision",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "manager",
-                "bookings",
-                "{{bookingId}}",
-                "decision"
-              ]
-            },
-            "description": "Decide a pending team request. Rejection requires a reason.",
+            "url": "{{runBase}}/api/v1/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"decision\": 2,\n  \"reason\": \"Please choose a smaller room.\"\n}",
+              "raw": "{{runAdminLoginBody}}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
+            },
+            "description": "Sign in as Admin on the disposable test API and create temporary team and booking fixtures."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function value(key) {",
+                  "  return pm.variables.get(\"run\" + key);",
+                  "}",
+                  "function save(key, data) {",
+                  "  pm.variables.set(\"run\" + key, data);",
+                  "}",
+                  "async function call(method, path, token, body, expectedStatus) {",
+                  "  const header = { Accept: \"application/json\" };",
+                  "  if (token) header.Authorization = \"Bearer \" + token;",
+                  "  if (path === \"/auth/login\") header[\"X-WBP-CSRF\"] = \"1\";",
+                  "  if (body !== undefined) header[\"Content-Type\"] = \"application/json\";",
+                  "  const response = await pm.sendRequest({",
+                  "    url: value(\"Base\") + \"/api/v1\" + path, method, header,",
+                  "    ...(body === undefined ? {} : { body: { mode: \"raw\", raw: JSON.stringify(body) } })",
+                  "  });",
+                  "  if (expectedStatus !== undefined && response.code !== expectedStatus) {",
+                  "    throw new Error(method + \" \" + path + \" returned \" + response.code + \", expected \" + expectedStatus);",
+                  "  }",
+                  "  return response;",
+                  "}",
+                  "save(\"Active\", \"no\");",
+                  "const base = String(pm.variables.get(\"remainingBaseUrl\") || \"\").trim().replace(/\\/+$/, \"\");",
+                  "const normalBase = String(pm.variables.get(\"baseUrl\") || \"\").trim().replace(/\\/+$/, \"\");",
+                  "if (pm.variables.get(\"confirmIsolatedDatabase\") !== \"yes\" ||",
+                  "    !/^https:\\/\\/[^/?#]+$/i.test(base) || base.toLowerCase() === normalBase.toLowerCase() ||",
+                  "    !pm.variables.get(\"remainingAdminEmail\") || !pm.variables.get(\"remainingAdminPassword\")) {",
+                  "  console.warn(\"Set remainingBaseUrl to a separate HTTPS API using a disposable SQLite database, provide admin credentials, and set confirmIsolatedDatabase to yes.\");",
+                  "  pm.execution.setNextRequest(null);",
+                  "  pm.execution.skipRequest();",
+                  "} else {",
+                  "  save(\"Base\", base);",
+                  "  save(\"Name\", \"WBP Run \" + pm.variables.replaceIn(\"{{$guid}}\"));",
+                  "  save(\"Password\", \"Wbp!9-\" + pm.variables.replaceIn(\"{{$guid}}\"));",
+                  "  save(\"AdminLoginBody\", JSON.stringify({",
+                  "    email: pm.variables.get(\"remainingAdminEmail\"), password: pm.variables.get(\"remainingAdminPassword\")",
+                  "  }));",
+                  "  [\"AdminToken\",\"EmployeeToken\",\"ManagerToken\",\"FixtureOfficeId\",\"FixtureFloorId\",\"FixtureRoomId\",\"FixtureDeskId\",\"FixtureTeamId\",\"FixtureEmployeeId\",\"FixtureManagerId\",\"PendingBookingId\",\"OfficeId\",\"FloorId\",\"ResourceId\",\"AmenityId\",\"UserId\",\"TeamId\",\"NotificationId\"].forEach(key => save(key, \"\"));",
+                  "  save(\"Active\", \"yes\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function value(key) {",
+                  "  return pm.variables.get(\"run\" + key);",
+                  "}",
+                  "function save(key, data) {",
+                  "  pm.variables.set(\"run\" + key, data);",
+                  "}",
+                  "async function call(method, path, token, body, expectedStatus) {",
+                  "  const header = { Accept: \"application/json\" };",
+                  "  if (token) header.Authorization = \"Bearer \" + token;",
+                  "  if (path === \"/auth/login\") header[\"X-WBP-CSRF\"] = \"1\";",
+                  "  if (body !== undefined) header[\"Content-Type\"] = \"application/json\";",
+                  "  const response = await pm.sendRequest({",
+                  "    url: value(\"Base\") + \"/api/v1\" + path, method, header,",
+                  "    ...(body === undefined ? {} : { body: { mode: \"raw\", raw: JSON.stringify(body) } })",
+                  "  });",
+                  "  if (expectedStatus !== undefined && response.code !== expectedStatus) {",
+                  "    throw new Error(method + \" \" + path + \" returned \" + response.code + \", expected \" + expectedStatus);",
+                  "  }",
+                  "  return response;",
+                  "}",
+                  "try {",
+                  "  if (pm.response.code !== 200) throw new Error(\"Admin login failed with HTTP \" + pm.response.code);",
+                  "  const admin = pm.response.json().accessToken;",
+                  "  if (!admin) throw new Error(\"Admin login did not return an access token\");",
+                  "  save(\"AdminToken\", admin);",
+                  "  async function adminJson(method, path, body, status = 200) {",
+                  "    return (await call(method, path, admin, body, status)).json();",
+                  "  }",
+                  "  async function create(path, body, key) {",
+                  "    const record = await adminJson(\"POST\", path, body, 201);",
+                  "    if (!record.id) throw new Error(\"No ID returned from \" + path);",
+                  "    save(key, record.id);",
+                  "    return record.id;",
+                  "  }",
+                  "  const policy = await adminJson(\"GET\", \"/booking-policy\");",
+                  "  if (policy.maximumDaysAheadToBook < 8 || policy.maximumWeeklyRecurrenceOccurrences < 2 ||",
+                  "      policy.maximumActiveBookings < 3 || policy.approvalCapacityThreshold >= 2147483647) {",
+                  "    throw new Error(\"The disposable database policy must allow three active bookings and two weekly occurrences within an advance window of at least eight days.\");",
+                  "  }",
+                  "  const officeId = await create(\"/offices\", { name: value(\"Name\") + \" Fixtures\", location: \"Temporary runner fixtures\" }, \"FixtureOfficeId\");",
+                  "  const floorId = await create(\"/floors\", { officeId, floorNumber: 1 }, \"FixtureFloorId\");",
+                  "  const roomId = await create(\"/resources\", {",
+                  "    name: \"Approval Room\", type: 1, capacity: policy.approvalCapacityThreshold + 1, floorId, isActive: true, amenityIds: []",
+                  "  }, \"FixtureRoomId\");",
+                  "  await create(\"/resources\", { name: \"Recurring Desk\", type: 2, capacity: 1, floorId, isActive: true, amenityIds: [] }, \"FixtureDeskId\");",
+                  "  const teamId = await create(\"/teams\", { name: value(\"Name\") + \" Approvals\" }, \"FixtureTeamId\");",
+                  "  for (const role of [\"Employee\", \"Manager\"]) {",
+                  "    const email = value(\"Name\").split(\" \").at(-1) + \".\" + role.toLowerCase() + \"@example.test\";",
+                  "    const password = value(\"Password\");",
+                  "    await call(\"POST\", \"/users\", admin, { fullName: value(\"Name\") + \" \" + role, email, password }, 201);",
+                  "    const matches = await adminJson(\"GET\", \"/users?search=\" + encodeURIComponent(email));",
+                  "    const user = matches.items.find(item => item.email === email);",
+                  "    if (!user) throw new Error(\"Temporary \" + role + \" account could not be found\");",
+                  "    save(\"Fixture\" + role + \"Id\", user.id);",
+                  "    if (role === \"Manager\") await call(\"PUT\", \"/users/\" + user.id + \"/role\", admin, { role }, 204);",
+                  "    await call(\"PUT\", \"/users/\" + user.id + \"/team\", admin, { teamId }, 204);",
+                  "    const login = await call(\"POST\", \"/auth/login\", \"\", { email, password }, 200);",
+                  "    const token = login.json().accessToken;",
+                  "    if (!token) throw new Error(role + \" login did not return an access token\");",
+                  "    save(role + \"Token\", token);",
+                  "  }",
+                  "  await call(\"PUT\", \"/teams/\" + teamId + \"/manager\", admin, { managerId: value(\"FixtureManagerId\") }, 204);",
+                  "  const day = 86400000;",
+                  "  const start = Math.ceil((Date.now() + 2 * 3600000) / 60000) * 60000;",
+                  "  const iso = time => new Date(time).toISOString();",
+                  "  save(\"BookingStart\", iso(start));",
+                  "  save(\"BookingEnd\", iso(start + Math.min(30, policy.maximumDeskBookingDurationInMinutes) * 60000));",
+                  "  save(\"ReportStart\", iso(start).slice(0, 10));",
+                  "  save(\"ReportEnd\", iso(start + 8 * day).slice(0, 10));",
+                  "  const pendingStart = start + 3600000;",
+                  "  const booking = await call(\"POST\", \"/bookings\", value(\"EmployeeToken\"), {",
+                  "    resourceId: roomId, startTimeUtc: iso(pendingStart),",
+                  "    endTimeUtc: iso(pendingStart + Math.min(30, policy.maximumRoomBookingDurationInMinutes) * 60000)",
+                  "  }, 201);",
+                  "  const pending = booking.json();",
+                  "  save(\"PendingBookingId\", pending.id);",
+                  "  pm.test(\"Temporary team and booking are ready\", () => pm.expect(pending.status).to.eql(1));",
+                  "  if (pending.status !== 1) throw new Error(\"The temporary room did not require approval\");",
+                  "} catch (error) {",
+                  "  pm.test(\"Runner setup succeeded\", () => { throw error; });",
+                  "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                  "}"
+                ]
+              }
             }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Admin operations",
-      "item": [
+          ]
+        },
         {
-          "name": "Get Upcoming Bookings",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/admin/bookings/upcoming?page=1&pageSize=20",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "admin",
-                "bookings",
-                "upcoming"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1"
+          "name": "Recurring bookings",
+          "item": [
+            {
+              "name": "Create Recurring Booking",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/bookings/recurring",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "bookings",
+                    "recurring"
+                  ]
                 },
-                {
-                  "key": "pageSize",
-                  "value": "20"
+                "description": "Request a weekly series and see the result for each date.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"resourceId\": \"{{runFixtureDeskId}}\",\n  \"startTimeUtc\": \"{{runBookingStart}}\",\n  \"endTimeUtc\": \"{{runBookingEnd}}\",\n  \"occurrenceCount\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runEmployeeToken}}",
+                      "type": "string"
+                    }
+                  ]
                 }
-              ]
-            },
-            "description": "List upcoming Employee and Manager bookings, nearest first."
-          }
-        },
-        {
-          "name": "Get Offices",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/offices?page=1&pageSize=20",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "offices"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1"
-                },
-                {
-                  "key": "pageSize",
-                  "value": "20"
-                },
-                {
-                  "key": "search",
-                  "value": "",
-                  "disabled": true
-                }
-              ]
-            },
-            "description": "List offices."
-          }
-        },
-        {
-          "name": "Get Office",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/offices/{{officeId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "offices",
-                "{{officeId}}"
-              ]
-            },
-            "description": "View one office."
-          }
-        },
-        {
-          "name": "Create Office",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
               },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/offices",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "offices"
-              ]
-            },
-            "description": "Add an office.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Example Office\",\n  \"location\": \"Example Location\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.recurrenceId).to.be.a(\"string\");",
+                      "pm.expect(data.occurrences).to.have.lengthOf(2);",
+                      "data.occurrences.forEach(item => {",
+                      "  pm.expect(item.booking.status).to.eql(2);",
+                      "  pm.expect(item.booking.resourceId.toLowerCase()).to.eql(value(\"FixtureDeskId\").toLowerCase());",
+                      "});",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
                 }
-              }
+              ]
             }
-          }
+          ]
         },
         {
-          "name": "Update Office",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
+          "name": "Manager approvals",
+          "item": [
+            {
+              "name": "Get Team Bookings",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/manager/bookings?page=1&pageSize=100",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "manager",
+                    "bookings"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "100"
+                    },
+                    {
+                      "key": "status",
+                      "value": "1",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "List bookings within your team scope.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
               },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/offices/{{officeId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "offices",
-                "{{officeId}}"
-              ]
-            },
-            "description": "Change the office name or location.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Example Office\",\n  \"location\": \"Example Location\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.items).to.be.an(\"array\");",
+                      "  pm.expect(data.items.some(item => item.booking.id === value(\"PendingBookingId\") && item.booking.status === 1)).to.eql(true);",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
                 }
-              }
-            }
-          }
-        },
-        {
-          "name": "Delete Office",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/offices/{{officeId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "offices",
-                "{{officeId}}"
               ]
             },
-            "description": "Delete an office without floors."
-          }
+            {
+              "name": "Reject Booking",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/manager/bookings/{{runPendingBookingId}}/decision",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "manager",
+                    "bookings",
+                    "{{runPendingBookingId}}",
+                    "decision"
+                  ]
+                },
+                "description": "Decide a pending team request. Rejection requires a reason.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": 2,\n  \"reason\": \"Please choose a smaller room.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.id).to.eql(value(\"PendingBookingId\"));",
+                      "pm.expect(data.status).to.eql(3);",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
-          "name": "Get Floors",
+          "name": "Admin operations",
+          "item": [
+            {
+              "name": "Get Upcoming Bookings",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/admin/bookings/upcoming?page=1&pageSize=20",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "bookings",
+                    "upcoming"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "List upcoming Employee and Manager bookings, nearest first.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.items).to.be.an(\"array\");",
+                      "  pm.expect(data.items.every(item => [1, 2].includes(item.status))).to.eql(true);",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create Office",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/offices",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "offices"
+                  ]
+                },
+                "description": "Add an office.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{runName}} Catalog\",\n  \"location\": \"Test location\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "  if (pm.response.code !== 201) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.id).to.be.a(\"string\"); save(\"OfficeId\", data.id);",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Offices",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/offices?page=1&pageSize=20",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "offices"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "20"
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "List offices.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.items).to.be.an(\"array\");",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Office",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/offices/{{runOfficeId}}",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "offices",
+                    "{{runOfficeId}}"
+                  ]
+                },
+                "description": "View one office.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.id).to.eql(value(\"OfficeId\"));",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update Office",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/offices/{{runOfficeId}}",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "offices",
+                    "{{runOfficeId}}"
+                  ]
+                },
+                "description": "Change the office name or location.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{runName}} Catalog\",\n  \"location\": \"Updated test location\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.id).to.eql(value(\"OfficeId\"));",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create Floor",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/floors",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "floors"
+                  ]
+                },
+                "description": "Add a floor to an office.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"officeId\": \"{{runOfficeId}}\",\n  \"floorNumber\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "  if (pm.response.code !== 201) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.id).to.be.a(\"string\"); save(\"FloorId\", data.id);",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Floors",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/floors?page=1&pageSize=20",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "floors"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "20"
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "officeId",
+                      "value": "{{runOfficeId}}",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "List floors. Filter by office if needed.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.items).to.be.an(\"array\");",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Floor",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/floors/{{runFloorId}}",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "floors",
+                    "{{runFloorId}}"
+                  ]
+                },
+                "description": "View one floor.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.id).to.eql(value(\"FloorId\"));",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update Floor",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/floors/{{runFloorId}}",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "floors",
+                    "{{runFloorId}}"
+                  ]
+                },
+                "description": "Change the floor number or office.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"officeId\": \"{{runOfficeId}}\",\n  \"floorNumber\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.id).to.eql(value(\"FloorId\"));",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create Amenity",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/amenities",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "amenities"
+                  ]
+                },
+                "description": "Add an amenity.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{runName}} Amenity\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "  if (pm.response.code !== 201) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.id).to.be.a(\"string\"); save(\"AmenityId\", data.id);",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Amenities",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/amenities?page=1&pageSize=20",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "amenities"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "20"
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "List amenities.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.items).to.be.an(\"array\");",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Amenity",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/amenities/{{runAmenityId}}",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "amenities",
+                    "{{runAmenityId}}"
+                  ]
+                },
+                "description": "View one amenity.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.id).to.eql(value(\"AmenityId\"));",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update Amenity",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/amenities/{{runAmenityId}}",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "amenities",
+                    "{{runAmenityId}}"
+                  ]
+                },
+                "description": "Rename an amenity.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{runName}} Updated Amenity\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.id).to.eql(value(\"AmenityId\"));",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create Resource",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/resources",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "resources"
+                  ]
+                },
+                "description": "Add a resource to a floor.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{runName}} Resource\",\n  \"type\": 1,\n  \"capacity\": 8,\n  \"floorId\": \"{{runFloorId}}\",\n  \"isActive\": true,\n  \"amenityIds\": [\n    \"{{runAmenityId}}\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "  if (pm.response.code !== 201) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.id).to.be.a(\"string\"); save(\"ResourceId\", data.id);",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Resources",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/resources?page=1&pageSize=20",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "resources"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "20"
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "officeId",
+                      "value": "{{runOfficeId}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "floorId",
+                      "value": "{{runFloorId}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "type",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "minimumCapacity",
+                      "value": "4",
+                      "disabled": true
+                    },
+                    {
+                      "key": "amenityId",
+                      "value": "{{runAmenityId}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "isActive",
+                      "value": "true",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "List rooms and desks. Admins can see inactive resources.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.items).to.be.an(\"array\");",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Resource",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/resources/{{runResourceId}}",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "resources",
+                    "{{runResourceId}}"
+                  ]
+                },
+                "description": "View a room or desk.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.id).to.eql(value(\"ResourceId\"));",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update Resource",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/resources/{{runResourceId}}",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "resources",
+                    "{{runResourceId}}"
+                  ]
+                },
+                "description": "Edit a resource and replace its amenity list.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{runName}} Updated Resource\",\n  \"type\": 1,\n  \"capacity\": 8,\n  \"floorId\": \"{{runFloorId}}\",\n  \"isActive\": true,\n  \"amenityIds\": [\n    \"{{runAmenityId}}\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.id).to.eql(value(\"ResourceId\"));",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update Resource Status",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/resources/{{runResourceId}}/status",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "resources",
+                    "{{runResourceId}}",
+                    "status"
+                  ]
+                },
+                "description": "Activate or deactivate a room or desk.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"isActive\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                      "  if (pm.response.code !== 204) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  ",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Delete Resource",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/resources/{{runResourceId}}",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "resources",
+                    "{{runResourceId}}"
+                  ]
+                },
+                "description": "Delete a room or desk without bookings.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                      "  if (pm.response.code !== 204) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  save(\"ResourceId\", \"\");",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Delete Amenity",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/amenities/{{runAmenityId}}",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "amenities",
+                    "{{runAmenityId}}"
+                  ]
+                },
+                "description": "Delete an amenity that has no assignments.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                      "  if (pm.response.code !== 204) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  save(\"AmenityId\", \"\");",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Delete Floor",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/floors/{{runFloorId}}",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "floors",
+                    "{{runFloorId}}"
+                  ]
+                },
+                "description": "Delete a floor without resources.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                      "  if (pm.response.code !== 204) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  save(\"FloorId\", \"\");",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Delete Office",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/offices/{{runOfficeId}}",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "offices",
+                    "{{runOfficeId}}"
+                  ]
+                },
+                "description": "Delete an office without floors.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                      "  if (pm.response.code !== 204) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  save(\"OfficeId\", \"\");",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create Team",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/teams",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "teams"
+                  ]
+                },
+                "description": "Add a team.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{runName}} Catalog Team\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "  if (pm.response.code !== 201) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.id).to.be.a(\"string\"); save(\"TeamId\", data.id);",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Teams",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/teams?page=1&pageSize=20",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "teams"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "20"
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "List teams.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.items).to.be.an(\"array\");",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create User",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/users",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "users"
+                  ]
+                },
+                "description": "Create an Employee account as an Admin.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"{{runName}} Catalog User\",\n  \"email\": \"{{runCrudEmail}}\",\n  \"password\": \"{{runPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set(\"runCrudEmail\", pm.variables.get(\"runName\").split(\" \").at(-1) + \".crud@example.test\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) {",
+                      "  return pm.variables.get(\"run\" + key);",
+                      "}",
+                      "function save(key, data) {",
+                      "  pm.variables.set(\"run\" + key, data);",
+                      "}",
+                      "async function call(method, path, token, body, expectedStatus) {",
+                      "  const header = { Accept: \"application/json\" };",
+                      "  if (token) header.Authorization = \"Bearer \" + token;",
+                      "  if (path === \"/auth/login\") header[\"X-WBP-CSRF\"] = \"1\";",
+                      "  if (body !== undefined) header[\"Content-Type\"] = \"application/json\";",
+                      "  const response = await pm.sendRequest({",
+                      "    url: value(\"Base\") + \"/api/v1\" + path, method, header,",
+                      "    ...(body === undefined ? {} : { body: { mode: \"raw\", raw: JSON.stringify(body) } })",
+                      "  });",
+                      "  if (expectedStatus !== undefined && response.code !== expectedStatus) {",
+                      "    throw new Error(method + \" \" + path + \" returned \" + response.code + \", expected \" + expectedStatus);",
+                      "  }",
+                      "  return response;",
+                      "}",
+                      "try {",
+                      "  pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "  if (pm.response.code !== 201) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const lookup = await call(\"GET\", \"/users?search=\" + encodeURIComponent(value(\"CrudEmail\")), value(\"AdminToken\"), undefined, 200);",
+                      "const user = lookup.json().items.find(item => item.email === value(\"CrudEmail\"));",
+                      "pm.expect(user, \"Temporary user\").to.exist;",
+                      "save(\"UserId\", user.id);",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Users",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/users?page=1&pageSize=20&search={{runCrudEmail}}",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "users"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "20"
+                    },
+                    {
+                      "key": "search",
+                      "value": "{{runCrudEmail}}"
+                    },
+                    {
+                      "key": "teamId",
+                      "value": "{{runTeamId}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "role",
+                      "value": "Employee",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "List users and their roles.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.items).to.be.an(\"array\");",
+                      "  const user = data.items.find(item => item.email === value(\"CrudEmail\"));",
+                      "pm.expect(user, \"Temporary user\").to.exist;",
+                      "save(\"UserId\", user.id);",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update User Profile",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/users/{{runUserId}}/profile",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "users",
+                    "{{runUserId}}",
+                    "profile"
+                  ]
+                },
+                "description": "Change the user name and email.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"{{runName}} Updated User\",\n  \"email\": \"{{runCrudEmail}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                      "  if (pm.response.code !== 204) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  ",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update User Role",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/users/{{runUserId}}/role",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "users",
+                    "{{runUserId}}",
+                    "role"
+                  ]
+                },
+                "description": "Change the role and end existing sessions.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"role\": \"Manager\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                      "  if (pm.response.code !== 204) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  ",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update User Team",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/users/{{runUserId}}/team",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "users",
+                    "{{runUserId}}",
+                    "team"
+                  ]
+                },
+                "description": "Assign or clear team membership.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"teamId\": \"{{runTeamId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                      "  if (pm.response.code !== 204) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  ",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Assign Manager",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/teams/{{runTeamId}}/manager",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "teams",
+                    "{{runTeamId}}",
+                    "manager"
+                  ]
+                },
+                "description": "Assign or remove a team manager.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"managerId\": \"{{runUserId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                      "  if (pm.response.code !== 204) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  ",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Delete User",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/users/{{runUserId}}",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "users",
+                    "{{runUserId}}"
+                  ]
+                },
+                "description": "Delete an eligible user.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) {",
+                      "  return pm.variables.get(\"run\" + key);",
+                      "}",
+                      "function save(key, data) {",
+                      "  pm.variables.set(\"run\" + key, data);",
+                      "}",
+                      "async function call(method, path, token, body, expectedStatus) {",
+                      "  const header = { Accept: \"application/json\" };",
+                      "  if (token) header.Authorization = \"Bearer \" + token;",
+                      "  if (path === \"/auth/login\") header[\"X-WBP-CSRF\"] = \"1\";",
+                      "  if (body !== undefined) header[\"Content-Type\"] = \"application/json\";",
+                      "  const response = await pm.sendRequest({",
+                      "    url: value(\"Base\") + \"/api/v1\" + path, method, header,",
+                      "    ...(body === undefined ? {} : { body: { mode: \"raw\", raw: JSON.stringify(body) } })",
+                      "  });",
+                      "  if (expectedStatus !== undefined && response.code !== expectedStatus) {",
+                      "    throw new Error(method + \" \" + path + \" returned \" + response.code + \", expected \" + expectedStatus);",
+                      "  }",
+                      "  return response;",
+                      "}",
+                      "try {",
+                      "  if (!value(\"TeamId\") || !value(\"UserId\")) throw new Error(\"Missing temporary team or user ID\");",
+                      "  await call(\"PUT\", \"/teams/\" + value(\"TeamId\") + \"/manager\", value(\"AdminToken\"), { managerId: null }, 204);",
+                      "} catch (error) {",
+                      "  pm.test(\"Unassign temporary manager\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                      "  if (pm.response.code !== 204) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  save(\"UserId\", \"\");",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Delete Team",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/teams/{{runTeamId}}",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "teams",
+                    "{{runTeamId}}"
+                  ]
+                },
+                "description": "Delete an eligible team.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                      "  if (pm.response.code !== 204) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  save(\"TeamId\", \"\");",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Booking Policy",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/booking-policy",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "booking-policy"
+                  ]
+                },
+                "description": "View the current booking limits.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  const keys = [\"maximumRoomBookingDurationInMinutes\", \"maximumDeskBookingDurationInMinutes\", \"maximumDaysAheadToBook\", \"maximumActiveBookings\", \"approvalCapacityThreshold\"];",
+                      "save(\"PolicyBody\", JSON.stringify(Object.fromEntries(keys.map(key => [key, data[key]]))));",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update Booking Policy",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/booking-policy",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "booking-policy"
+                  ]
+                },
+                "description": "Change the booking limits.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{runPolicyBody}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  const policy = JSON.parse(value(\"PolicyBody\"));",
+                      "Object.keys(policy).forEach(key => pm.expect(data[key]).to.eql(policy[key]));",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Notifications",
+          "item": [
+            {
+              "name": "Get Notifications",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/notifications?page=1&pageSize=100",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "notifications"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "100"
+                    },
+                    {
+                      "key": "isRead",
+                      "value": "false",
+                      "disabled": true
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "List your notifications.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runEmployeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.items).to.be.an(\"array\");",
+                      "  const notice = data.items.find(item => item.bookingId === value(\"PendingBookingId\") && item.message.includes(\"rejected\"));",
+                      "pm.expect(notice, \"Rejection notification\").to.exist;",
+                      "save(\"NotificationId\", notice.id);",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Mark as Read",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/notifications/{{runNotificationId}}/read",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "notifications",
+                    "{{runNotificationId}}",
+                    "read"
+                  ]
+                },
+                "description": "Mark one of your notifications as read.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runEmployeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                      "  if (pm.response.code !== 204) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  ",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Audit history",
+          "item": [
+            {
+              "name": "Get My Audit",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/bookings/{{runPendingBookingId}}/audit?pageSize=100",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "bookings",
+                    "{{runPendingBookingId}}",
+                    "audit"
+                  ],
+                  "query": [
+                    {
+                      "key": "pageSize",
+                      "value": "100"
+                    }
+                  ]
+                },
+                "description": "View the audit history for one of your bookings.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runEmployeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.items.some(item => item.action === \"Rejected\")).to.eql(true);",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Booking Audit",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/admin/bookings/{{runPendingBookingId}}/audit?pageSize=100",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "bookings",
+                    "{{runPendingBookingId}}",
+                    "audit"
+                  ],
+                  "query": [
+                    {
+                      "key": "pageSize",
+                      "value": "100"
+                    }
+                  ]
+                },
+                "description": "View the audit history for any booking as an Admin.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.items.some(item => item.action === \"Rejected\")).to.eql(true);",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Reports",
+          "item": [
+            {
+              "name": "Get Utilization Report",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/admin/reports/utilization?page=1&pageSize=20&startDateUtc={{runReportStart}}&endDateUtc={{runReportEnd}}&officeId={{runFixtureOfficeId}}",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "reports",
+                    "utilization"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "20"
+                    },
+                    {
+                      "key": "startDateUtc",
+                      "value": "{{runReportStart}}"
+                    },
+                    {
+                      "key": "endDateUtc",
+                      "value": "{{runReportEnd}}"
+                    },
+                    {
+                      "key": "officeId",
+                      "value": "{{runFixtureOfficeId}}"
+                    },
+                    {
+                      "key": "type",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "View booked minutes by office and resource type.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.items).to.be.an(\"array\");",
+                      "  pm.expect(data.items.some(item => item.officeId === value(\"FixtureOfficeId\") && item.bookedMinutes > 0)).to.eql(true);",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Resource Rankings",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{runBase}}/api/v1/admin/reports/most-booked-resources?page=1&pageSize=20&startDateUtc={{runReportStart}}&endDateUtc={{runReportEnd}}&officeId={{runFixtureOfficeId}}",
+                  "host": [
+                    "{{runBase}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "reports",
+                    "most-booked-resources"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "20"
+                    },
+                    {
+                      "key": "startDateUtc",
+                      "value": "{{runReportStart}}"
+                    },
+                    {
+                      "key": "endDateUtc",
+                      "value": "{{runReportEnd}}"
+                    },
+                    {
+                      "key": "officeId",
+                      "value": "{{runFixtureOfficeId}}"
+                    },
+                    {
+                      "key": "type",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Rank resources by confirmed bookings.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{runAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function value(key) { return pm.variables.get(\"run\" + key); }",
+                      "function save(key, data) { pm.variables.set(\"run\" + key, data); }",
+                      "try {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  if (pm.response.code !== 200) throw new Error(\"Unexpected HTTP status \" + pm.response.code);",
+                      "  const data = pm.response.json();",
+                      "  pm.expect(data.items).to.be.an(\"array\");",
+                      "  pm.expect(data.items.some(item => item.resourceId === value(\"FixtureDeskId\") && item.bookingCount === 2)).to.eql(true);",
+                      "} catch (error) {",
+                      "  pm.test(\"Check response and dependencies\", () => { throw error; });",
+                      "  pm.execution.setNextRequest(\"Clean Up Test Run\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Clean Up Test Run",
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/floors?page=1&pageSize=20",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "floors"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1"
-                },
-                {
-                  "key": "pageSize",
-                  "value": "20"
-                },
-                {
-                  "key": "search",
-                  "value": "",
-                  "disabled": true
-                },
-                {
-                  "key": "officeId",
-                  "value": "{{officeId}}",
-                  "disabled": true
-                }
-              ]
+            "auth": {
+              "type": "noauth"
             },
-            "description": "List floors. Filter by office if needed."
-          }
-        },
-        {
-          "name": "Get Floor",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/floors/{{floorId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "floors",
-                "{{floorId}}"
-              ]
-            },
-            "description": "View one floor."
-          }
-        },
-        {
-          "name": "Create Floor",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/floors",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "floors"
-              ]
-            },
-            "description": "Add a floor to an office.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"officeId\": \"{{officeId}}\",\n  \"floorNumber\": 1\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
+            "url": "{{runBase}}/health",
+            "description": "Cancel temporary bookings and remove temporary records that have no booking or audit history."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function value(key) {",
+                  "  return pm.variables.get(\"run\" + key);",
+                  "}",
+                  "function save(key, data) {",
+                  "  pm.variables.set(\"run\" + key, data);",
+                  "}",
+                  "async function call(method, path, token, body, expectedStatus) {",
+                  "  const header = { Accept: \"application/json\" };",
+                  "  if (token) header.Authorization = \"Bearer \" + token;",
+                  "  if (path === \"/auth/login\") header[\"X-WBP-CSRF\"] = \"1\";",
+                  "  if (body !== undefined) header[\"Content-Type\"] = \"application/json\";",
+                  "  const response = await pm.sendRequest({",
+                  "    url: value(\"Base\") + \"/api/v1\" + path, method, header,",
+                  "    ...(body === undefined ? {} : { body: { mode: \"raw\", raw: JSON.stringify(body) } })",
+                  "  });",
+                  "  if (expectedStatus !== undefined && response.code !== expectedStatus) {",
+                  "    throw new Error(method + \" \" + path + \" returned \" + response.code + \", expected \" + expectedStatus);",
+                  "  }",
+                  "  return response;",
+                  "}",
+                  "const token = value(\"AdminToken\");",
+                  "const errors = [];",
+                  "async function clean(method, path, body, allowed) {",
+                  "  try {",
+                  "    const result = await call(method, path, token, body);",
+                  "    if (!allowed.includes(result.code)) errors.push(method + \" \" + path + \" returned \" + result.code);",
+                  "  } catch (error) { errors.push(method + \" \" + path + \": \" + error.message); }",
+                  "}",
+                  "async function remove(path, key, blockedByHistory = false) {",
+                  "  const id = value(key);",
+                  "  if (id) await clean(\"DELETE\", path + \"/\" + id, undefined, blockedByHistory ? [204, 404, 409] : [204, 404]);",
+                  "}",
+                  "try {",
+                  "  if (value(\"EmployeeToken\") && value(\"FixtureEmployeeId\")) {",
+                  "    const result = await call(\"GET\", \"/bookings?pageSize=100\", value(\"EmployeeToken\"), undefined, 200);",
+                  "    for (const booking of result.json().items) {",
+                  "      if ([value(\"FixtureDeskId\"), value(\"FixtureRoomId\")].includes(booking.resourceId)) {",
+                  "        const response = await call(\"POST\", \"/bookings/\" + booking.id + \"/cancel\", value(\"EmployeeToken\"));",
+                  "        if (response.code !== 200 && response.code !== 409) errors.push(\"Could not cancel a temporary booking\");",
+                  "      }",
+                  "    }",
+                  "  }",
+                  "} catch (error) { errors.push(error.message); }",
+                  "if (token) {",
+                  "  for (const key of [\"TeamId\", \"FixtureTeamId\"]) {",
+                  "    if (value(key)) await clean(\"PUT\", \"/teams/\" + value(key) + \"/manager\", { managerId: null }, [204, 404]);",
+                  "  }",
+                  "  for (const key of [\"FixtureEmployeeId\", \"FixtureManagerId\"]) {",
+                  "    if (value(key)) await clean(\"PUT\", \"/users/\" + value(key) + \"/team\", { teamId: null }, [204, 404]);",
+                  "  }",
+                  "  await remove(\"/users\", \"UserId\");",
+                  "  await remove(\"/users\", \"FixtureManagerId\", true);",
+                  "  await remove(\"/users\", \"FixtureEmployeeId\", true);",
+                  "  await remove(\"/teams\", \"TeamId\");",
+                  "  await remove(\"/teams\", \"FixtureTeamId\");",
+                  "  await remove(\"/resources\", \"ResourceId\");",
+                  "  await remove(\"/resources\", \"FixtureDeskId\", true);",
+                  "  await remove(\"/resources\", \"FixtureRoomId\", true);",
+                  "  await remove(\"/amenities\", \"AmenityId\");",
+                  "  await remove(\"/floors\", \"FloorId\");",
+                  "  await remove(\"/floors\", \"FixtureFloorId\", true);",
+                  "  await remove(\"/offices\", \"OfficeId\");",
+                  "  await remove(\"/offices\", \"FixtureOfficeId\", true);",
+                  "}",
+                  "console.info(\"Booking and audit history can keep fixture records in SQLite. Retire the disposable database when finished.\");",
+                  "pm.test(\"Temporary records cleaned up where the API permits\", () => pm.expect(errors).to.eql([]));",
+                  "for (const key of [\"AdminToken\", \"EmployeeToken\", \"ManagerToken\", \"AdminLoginBody\", \"Password\"]) pm.variables.unset(\"run\" + key);",
+                  "save(\"Active\", \"no\");",
+                  "pm.execution.setNextRequest(null);"
+                ]
               }
             }
-          }
-        },
-        {
-          "name": "Update Floor",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/floors/{{floorId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "floors",
-                "{{floorId}}"
-              ]
-            },
-            "description": "Change the floor number or office.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"officeId\": \"{{officeId}}\",\n  \"floorNumber\": 1\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Delete Floor",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/floors/{{floorId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "floors",
-                "{{floorId}}"
-              ]
-            },
-            "description": "Delete a floor without resources."
-          }
-        },
-        {
-          "name": "Get Resources",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/resources?page=1&pageSize=20",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "resources"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1"
-                },
-                {
-                  "key": "pageSize",
-                  "value": "20"
-                },
-                {
-                  "key": "search",
-                  "value": "",
-                  "disabled": true
-                },
-                {
-                  "key": "officeId",
-                  "value": "{{officeId}}",
-                  "disabled": true
-                },
-                {
-                  "key": "floorId",
-                  "value": "{{floorId}}",
-                  "disabled": true
-                },
-                {
-                  "key": "type",
-                  "value": "1",
-                  "disabled": true
-                },
-                {
-                  "key": "minimumCapacity",
-                  "value": "4",
-                  "disabled": true
-                },
-                {
-                  "key": "amenityId",
-                  "value": "{{amenityId}}",
-                  "disabled": true
-                },
-                {
-                  "key": "isActive",
-                  "value": "true",
-                  "disabled": true
-                }
-              ]
-            },
-            "description": "List rooms and desks. Admins can see inactive resources."
-          }
-        },
-        {
-          "name": "Get Resource",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/resources/{{resourceId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "resources",
-                "{{resourceId}}"
-              ]
-            },
-            "description": "View a room or desk."
-          }
-        },
-        {
-          "name": "Create Resource",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/resources",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "resources"
-              ]
-            },
-            "description": "Add a resource to a floor.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Example Meeting Room\",\n  \"type\": 1,\n  \"capacity\": 8,\n  \"floorId\": \"{{floorId}}\",\n  \"isActive\": true,\n  \"amenityIds\": []\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Update Resource",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/resources/{{resourceId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "resources",
-                "{{resourceId}}"
-              ]
-            },
-            "description": "Edit a resource and replace its amenity list.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Example Meeting Room\",\n  \"type\": 1,\n  \"capacity\": 8,\n  \"floorId\": \"{{floorId}}\",\n  \"isActive\": true,\n  \"amenityIds\": []\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Update Resource Status",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/resources/{{resourceId}}/status",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "resources",
-                "{{resourceId}}",
-                "status"
-              ]
-            },
-            "description": "Activate or deactivate a room or desk.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"isActive\": false\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Delete Resource",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/resources/{{resourceId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "resources",
-                "{{resourceId}}"
-              ]
-            },
-            "description": "Delete a room or desk without bookings."
-          }
-        },
-        {
-          "name": "Get Amenities",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/amenities?page=1&pageSize=20",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "amenities"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1"
-                },
-                {
-                  "key": "pageSize",
-                  "value": "20"
-                },
-                {
-                  "key": "search",
-                  "value": "",
-                  "disabled": true
-                }
-              ]
-            },
-            "description": "List amenities."
-          }
-        },
-        {
-          "name": "Get Amenity",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/amenities/{{amenityId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "amenities",
-                "{{amenityId}}"
-              ]
-            },
-            "description": "View one amenity."
-          }
-        },
-        {
-          "name": "Create Amenity",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/amenities",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "amenities"
-              ]
-            },
-            "description": "Add an amenity.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Example Amenity\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Update Amenity",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/amenities/{{amenityId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "amenities",
-                "{{amenityId}}"
-              ]
-            },
-            "description": "Rename an amenity.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Example Amenity\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Delete Amenity",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/amenities/{{amenityId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "amenities",
-                "{{amenityId}}"
-              ]
-            },
-            "description": "Delete an amenity that has no assignments."
-          }
-        },
-        {
-          "name": "Get Users",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/users?page=1&pageSize=20",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "users"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1"
-                },
-                {
-                  "key": "pageSize",
-                  "value": "20"
-                },
-                {
-                  "key": "search",
-                  "value": "",
-                  "disabled": true
-                },
-                {
-                  "key": "teamId",
-                  "value": "{{teamId}}",
-                  "disabled": true
-                },
-                {
-                  "key": "role",
-                  "value": "Employee",
-                  "disabled": true
-                }
-              ]
-            },
-            "description": "List users and their roles."
-          }
-        },
-        {
-          "name": "Create User",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/users",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "users"
-              ]
-            },
-            "description": "Create an Employee account as an Admin.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"fullName\": \"{{fullName}}\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Update User Profile",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/profile",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "users",
-                "{{userId}}",
-                "profile"
-              ]
-            },
-            "description": "Change the user name and email.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Example Employee\",\n  \"email\": \"employee@example.test\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Update User Role",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/role",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "users",
-                "{{userId}}",
-                "role"
-              ]
-            },
-            "description": "Change the role and end existing sessions.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"role\": \"Employee\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Update User Team",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/team",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "users",
-                "{{userId}}",
-                "team"
-              ]
-            },
-            "description": "Assign or clear team membership.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"teamId\": \"{{teamId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Delete User",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/users/{{userId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "users",
-                "{{userId}}"
-              ]
-            },
-            "description": "Delete an eligible user."
-          }
-        },
-        {
-          "name": "Get Teams",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/teams?page=1&pageSize=20",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "teams"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1"
-                },
-                {
-                  "key": "pageSize",
-                  "value": "20"
-                },
-                {
-                  "key": "search",
-                  "value": "",
-                  "disabled": true
-                }
-              ]
-            },
-            "description": "List teams."
-          }
-        },
-        {
-          "name": "Create Team",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/teams",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "teams"
-              ]
-            },
-            "description": "Add a team.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Example Team\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Assign Manager",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/teams/{{teamId}}/manager",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "teams",
-                "{{teamId}}",
-                "manager"
-              ]
-            },
-            "description": "Assign or remove a team manager.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"managerId\": \"{{managerId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Delete Team",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/teams/{{teamId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "teams",
-                "{{teamId}}"
-              ]
-            },
-            "description": "Delete an eligible team."
-          }
-        },
-        {
-          "name": "Get Booking Policy",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/booking-policy",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "booking-policy"
-              ]
-            },
-            "description": "View the current booking limits."
-          }
-        },
-        {
-          "name": "Update Booking Policy",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/booking-policy",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "booking-policy"
-              ]
-            },
-            "description": "Change the booking limits.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"maximumRoomBookingDurationInMinutes\": 240,\n  \"maximumDeskBookingDurationInMinutes\": 480,\n  \"maximumDaysAheadToBook\": 30,\n  \"maximumActiveBookings\": 5,\n  \"approvalCapacityThreshold\": 10\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Notifications",
-      "item": [
-        {
-          "name": "Get Notifications",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/notifications?page=1&pageSize=20",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "notifications"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1"
-                },
-                {
-                  "key": "pageSize",
-                  "value": "20"
-                },
-                {
-                  "key": "isRead",
-                  "value": "false",
-                  "disabled": true
-                },
-                {
-                  "key": "search",
-                  "value": "",
-                  "disabled": true
-                }
-              ]
-            },
-            "description": "List your notifications."
-          }
-        },
-        {
-          "name": "Mark as Read",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/notifications/{{notificationId}}/read",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "notifications",
-                "{{notificationId}}",
-                "read"
-              ]
-            },
-            "description": "Mark one of your notifications as read."
-          }
-        }
-      ]
-    },
-    {
-      "name": "Audit history",
-      "item": [
-        {
-          "name": "Get My Audit",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/bookings/{{bookingId}}/audit",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "bookings",
-                "{{bookingId}}",
-                "audit"
-              ]
-            },
-            "description": "View the audit history for one of your bookings."
-          }
-        },
-        {
-          "name": "Get Booking Audit",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/admin/bookings/{{bookingId}}/audit",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "admin",
-                "bookings",
-                "{{bookingId}}",
-                "audit"
-              ]
-            },
-            "description": "View the audit history for any booking as an Admin."
-          }
-        }
-      ]
-    },
-    {
-      "name": "Reports",
-      "item": [
-        {
-          "name": "Get Utilization Report",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/admin/reports/utilization?page=1&pageSize=20&startDateUtc={{reportStartDateUtc}}&endDateUtc={{reportEndDateUtc}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "admin",
-                "reports",
-                "utilization"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1"
-                },
-                {
-                  "key": "pageSize",
-                  "value": "20"
-                },
-                {
-                  "key": "startDateUtc",
-                  "value": "{{reportStartDateUtc}}"
-                },
-                {
-                  "key": "endDateUtc",
-                  "value": "{{reportEndDateUtc}}"
-                },
-                {
-                  "key": "officeId",
-                  "value": "{{officeId}}",
-                  "disabled": true
-                },
-                {
-                  "key": "type",
-                  "value": "1",
-                  "disabled": true
-                },
-                {
-                  "key": "search",
-                  "value": "",
-                  "disabled": true
-                }
-              ]
-            },
-            "description": "View booked minutes by office and resource type."
-          }
-        },
-        {
-          "name": "Get Resource Rankings",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/admin/reports/most-booked-resources?page=1&pageSize=20&startDateUtc={{reportStartDateUtc}}&endDateUtc={{reportEndDateUtc}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "admin",
-                "reports",
-                "most-booked-resources"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1"
-                },
-                {
-                  "key": "pageSize",
-                  "value": "20"
-                },
-                {
-                  "key": "startDateUtc",
-                  "value": "{{reportStartDateUtc}}"
-                },
-                {
-                  "key": "endDateUtc",
-                  "value": "{{reportEndDateUtc}}"
-                },
-                {
-                  "key": "officeId",
-                  "value": "{{officeId}}",
-                  "disabled": true
-                },
-                {
-                  "key": "type",
-                  "value": "1",
-                  "disabled": true
-                },
-                {
-                  "key": "search",
-                  "value": "",
-                  "disabled": true
-                }
-              ]
-            },
-            "description": "Rank resources by confirmed bookings."
-          }
+          ]
         }
       ]
     },
