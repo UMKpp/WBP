@@ -127,9 +127,13 @@ function CatalogForm({ kind, singular, record, offices, onSaved, onCancel, onDel
     floorNumber: record && 'floorNumber' in record ? String(record.floorNumber) : '',
   } })
   const save = useMutation({
-    mutationFn: (fields: Fields) => saveAdminRecord(kind, record?.id, kind === 'floors'
-      ? { officeId: fields.officeId, floorNumber: Number(fields.floorNumber) }
-      : kind === 'offices' ? { name: fields.name, location: fields.location } : { name: fields.name }),
+    mutationFn: (fields: Fields) => {
+      if (kind === 'floors') {
+        return saveAdminRecord(kind, record?.id, { officeId: fields.officeId, floorNumber: Number(fields.floorNumber) })
+      }
+      const details = kind === 'offices' ? { name: fields.name, location: fields.location } : { name: fields.name }
+      return saveAdminRecord(kind, record?.id, details)
+    },
     onSuccess: onSaved,
   })
 
