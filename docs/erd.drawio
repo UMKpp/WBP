@@ -1,0 +1,491 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36" version="29.5.2">
+  <diagram name="Page-1" id="GKf9COzqBBib6lW8xWqW">
+    <mxGraphModel dx="1554" dy="793" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1960" pageHeight="1120" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="group0" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;verticalAlign=top;spacingTop=8;spacingLeft=12;fontSize=16;fontStyle=1;strokeColor=#969696;connectable=0;" value="Identity" vertex="1">
+          <mxGeometry height="950" width="654" x="20" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="group1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;verticalAlign=top;spacingTop=8;spacingLeft=12;fontSize=16;fontStyle=1;strokeColor=#969696;connectable=0;" value="Teams and sessions" vertex="1">
+          <mxGeometry height="280" width="750" x="695" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="group2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;verticalAlign=top;spacingTop=8;spacingLeft=12;fontSize=16;fontStyle=1;strokeColor=#969696;connectable=0;" value="Bookings and policy" vertex="1">
+          <mxGeometry height="780" width="750" x="695" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="group3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;verticalAlign=top;spacingTop=8;spacingLeft=12;fontSize=16;fontStyle=1;strokeColor=#969696;connectable=0;" value="Workspace catalog" vertex="1">
+          <mxGeometry height="1080" width="472" x="1466" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUsers" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;shape=swimlane;startSize=28;horizontal=1;swimlaneFillColor=#ffffff;collapsible=0;fontStyle=1;fontSize=14;strokeColor=#000000;" value="AspNetUsers" vertex="1">
+          <mxGeometry height="402" width="270" x="370" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUsers-column-0" parent="AspNetUsers" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK  ·  Id : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="270" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUsers-column-1" parent="AspNetUsers" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="FullName : TEXT" vertex="1">
+          <mxGeometry height="22" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUsers-column-2" parent="AspNetUsers" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="FK  ·  TeamId : TEXT (GUID)  NULL" vertex="1">
+          <mxGeometry height="22" width="270" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUsers-column-3" parent="AspNetUsers" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="UserName : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="270" y="94" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUsers-column-4" parent="AspNetUsers" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="UK  ·  NormalizedUserName : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="270" y="116" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUsers-column-5" parent="AspNetUsers" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="Email : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="270" y="138" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUsers-column-6" parent="AspNetUsers" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="NormalizedEmail : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="270" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUsers-column-7" parent="AspNetUsers" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="EmailConfirmed : INTEGER" vertex="1">
+          <mxGeometry height="22" width="270" y="182" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUsers-column-8" parent="AspNetUsers" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PasswordHash : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="270" y="204" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUsers-column-9" parent="AspNetUsers" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="SecurityStamp : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="270" y="226" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUsers-column-10" parent="AspNetUsers" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="ConcurrencyStamp : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="270" y="248" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUsers-column-11" parent="AspNetUsers" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PhoneNumber : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="270" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUsers-column-12" parent="AspNetUsers" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PhoneNumberConfirmed : INTEGER" vertex="1">
+          <mxGeometry height="22" width="270" y="292" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUsers-column-13" parent="AspNetUsers" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="TwoFactorEnabled : INTEGER" vertex="1">
+          <mxGeometry height="22" width="270" y="314" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUsers-column-14" parent="AspNetUsers" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="LockoutEnd : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="270" y="336" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUsers-column-15" parent="AspNetUsers" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="LockoutEnabled : INTEGER" vertex="1">
+          <mxGeometry height="22" width="270" y="358" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUsers-column-16" parent="AspNetUsers" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="AccessFailedCount : INTEGER" vertex="1">
+          <mxGeometry height="22" width="270" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetRoles" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;shape=swimlane;startSize=28;horizontal=1;swimlaneFillColor=#ffffff;collapsible=0;fontStyle=1;fontSize=14;strokeColor=#000000;" value="AspNetRoles" vertex="1">
+          <mxGeometry height="116" width="315" x="20" y="64" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetRoles-column-0" parent="AspNetRoles" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK  ·  Id : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="315" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetRoles-column-1" parent="AspNetRoles" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="Name : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="315" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetRoles-column-2" parent="AspNetRoles" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="UK  ·  NormalizedName : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="315" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetRoles-column-3" parent="AspNetRoles" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="ConcurrencyStamp : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="315" y="94" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetRoleClaims" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;shape=swimlane;startSize=28;horizontal=1;swimlaneFillColor=#ffffff;collapsible=0;fontStyle=1;fontSize=14;strokeColor=#000000;" value="AspNetRoleClaims" vertex="1">
+          <mxGeometry height="116" width="270" x="404" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetRoleClaims-column-0" parent="AspNetRoleClaims" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK  ·  Id : INTEGER" vertex="1">
+          <mxGeometry height="22" width="270" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetRoleClaims-column-1" parent="AspNetRoleClaims" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="FK  ·  RoleId : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetRoleClaims-column-2" parent="AspNetRoleClaims" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="ClaimType : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="270" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetRoleClaims-column-3" parent="AspNetRoleClaims" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="ClaimValue : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="270" y="94" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUserRoles" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;shape=swimlane;startSize=28;horizontal=1;swimlaneFillColor=#ffffff;collapsible=0;fontStyle=1;fontSize=14;strokeColor=#000000;" value="AspNetUserRoles" vertex="1">
+          <mxGeometry height="72" width="315" x="20" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUserRoles-column-0" parent="AspNetUserRoles" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK FK  ·  UserId : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="315" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUserRoles-column-1" parent="AspNetUserRoles" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK FK  ·  RoleId : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="315" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUserClaims" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;shape=swimlane;startSize=28;horizontal=1;swimlaneFillColor=#ffffff;collapsible=0;fontStyle=1;fontSize=14;strokeColor=#000000;" value="AspNetUserClaims" vertex="1">
+          <mxGeometry height="116" width="315" x="20" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUserClaims-column-0" parent="AspNetUserClaims" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK  ·  Id : INTEGER" vertex="1">
+          <mxGeometry height="22" width="315" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUserClaims-column-1" parent="AspNetUserClaims" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="FK  ·  UserId : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="315" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUserClaims-column-2" parent="AspNetUserClaims" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="ClaimType : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="315" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUserClaims-column-3" parent="AspNetUserClaims" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="ClaimValue : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="315" y="94" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUserLogins" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;shape=swimlane;startSize=28;horizontal=1;swimlaneFillColor=#ffffff;collapsible=0;fontStyle=1;fontSize=14;strokeColor=#000000;" value="AspNetUserLogins" vertex="1">
+          <mxGeometry height="116" width="315" x="20" y="479" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUserLogins-column-0" parent="AspNetUserLogins" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK  ·  LoginProvider : TEXT" vertex="1">
+          <mxGeometry height="22" width="315" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUserLogins-column-1" parent="AspNetUserLogins" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK  ·  ProviderKey : TEXT" vertex="1">
+          <mxGeometry height="22" width="315" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUserLogins-column-2" parent="AspNetUserLogins" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="ProviderDisplayName : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="315" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUserLogins-column-3" parent="AspNetUserLogins" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="FK  ·  UserId : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="315" y="94" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUserTokens" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;shape=swimlane;startSize=28;horizontal=1;swimlaneFillColor=#ffffff;collapsible=0;fontStyle=1;fontSize=14;strokeColor=#000000;" value="AspNetUserTokens" vertex="1">
+          <mxGeometry height="116" width="315" x="20" y="642" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUserTokens-column-0" parent="AspNetUserTokens" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK FK  ·  UserId : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="315" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUserTokens-column-1" parent="AspNetUserTokens" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK  ·  LoginProvider : TEXT" vertex="1">
+          <mxGeometry height="22" width="315" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUserTokens-column-2" parent="AspNetUserTokens" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK  ·  Name : TEXT" vertex="1">
+          <mxGeometry height="22" width="315" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="AspNetUserTokens-column-3" parent="AspNetUserTokens" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="Value : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="315" y="94" as="geometry" />
+        </mxCell>
+        <mxCell id="Teams" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;shape=swimlane;startSize=28;horizontal=1;swimlaneFillColor=#ffffff;collapsible=0;fontStyle=1;fontSize=14;strokeColor=#000000;" value="Teams" vertex="1">
+          <mxGeometry height="94" width="230" x="720" y="75" as="geometry" />
+        </mxCell>
+        <mxCell id="Teams-column-0" parent="Teams" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK  ·  Id : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="230" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="Teams-column-1" parent="Teams" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="UK  ·  Name : TEXT" vertex="1">
+          <mxGeometry height="22" width="230" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="Teams-column-2" parent="Teams" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="FK  ·  ManagerId : TEXT (GUID)  NULL" vertex="1">
+          <mxGeometry height="22" width="230" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="RefreshTokens" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;shape=swimlane;startSize=28;horizontal=1;swimlaneFillColor=#ffffff;collapsible=0;fontStyle=1;fontSize=14;strokeColor=#000000;" value="RefreshTokens" vertex="1">
+          <mxGeometry height="182" width="310" x="1000" y="75" as="geometry" />
+        </mxCell>
+        <mxCell id="RefreshTokens-column-0" parent="RefreshTokens" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK  ·  Id : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="310" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="RefreshTokens-column-1" parent="RefreshTokens" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="FK  ·  UserId : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="310" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="RefreshTokens-column-2" parent="RefreshTokens" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="UK  ·  TokenHash : TEXT" vertex="1">
+          <mxGeometry height="22" width="310" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="RefreshTokens-column-3" parent="RefreshTokens" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="CreatedAtUtc : INTEGER" vertex="1">
+          <mxGeometry height="22" width="310" y="94" as="geometry" />
+        </mxCell>
+        <mxCell id="RefreshTokens-column-4" parent="RefreshTokens" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="ExpiresAtUtc : INTEGER" vertex="1">
+          <mxGeometry height="22" width="310" y="116" as="geometry" />
+        </mxCell>
+        <mxCell id="RefreshTokens-column-5" parent="RefreshTokens" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="RevokedAtUtc : INTEGER  NULL" vertex="1">
+          <mxGeometry height="22" width="310" y="138" as="geometry" />
+        </mxCell>
+        <mxCell id="RefreshTokens-column-6" parent="RefreshTokens" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="FK  ·  ReplacedByTokenId : TEXT (GUID)  NULL" vertex="1">
+          <mxGeometry height="22" width="310" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="BookingRecurrences" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;shape=swimlane;startSize=28;horizontal=1;swimlaneFillColor=#ffffff;collapsible=0;fontStyle=1;fontSize=14;strokeColor=#000000;" value="BookingRecurrences" vertex="1">
+          <mxGeometry height="138" width="260" x="720" y="373" as="geometry" />
+        </mxCell>
+        <mxCell id="BookingRecurrences-column-0" parent="BookingRecurrences" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK  ·  Id : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="260" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="BookingRecurrences-column-1" parent="BookingRecurrences" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="FK  ·  UserId : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="260" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="BookingRecurrences-column-2" parent="BookingRecurrences" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="Frequency : TEXT" vertex="1">
+          <mxGeometry height="22" width="260" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="BookingRecurrences-column-3" parent="BookingRecurrences" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="OccurrenceCount : INTEGER" vertex="1">
+          <mxGeometry height="22" width="260" y="94" as="geometry" />
+        </mxCell>
+        <mxCell id="BookingRecurrences-constraints" parent="BookingRecurrences" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=11;fontStyle=2;" value="CHECK Weekly, 1–4 occurrences" vertex="1">
+          <mxGeometry height="22" width="260" y="116" as="geometry" />
+        </mxCell>
+        <mxCell id="Bookings" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;shape=swimlane;startSize=28;horizontal=1;swimlaneFillColor=#ffffff;collapsible=0;fontStyle=1;fontSize=14;strokeColor=#000000;" value="Bookings" vertex="1">
+          <mxGeometry height="204" width="310" x="1120" y="378" as="geometry" />
+        </mxCell>
+        <mxCell id="Bookings-column-0" parent="Bookings" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK  ·  Id : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="310" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="Bookings-column-1" parent="Bookings" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="FK  ·  UserId : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="310" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="Bookings-column-2" parent="Bookings" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="FK  ·  ResourceId : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="310" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="Bookings-column-3" parent="Bookings" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="StartTimeUtc : INTEGER" vertex="1">
+          <mxGeometry height="22" width="310" y="94" as="geometry" />
+        </mxCell>
+        <mxCell id="Bookings-column-4" parent="Bookings" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="EndTimeUtc : INTEGER" vertex="1">
+          <mxGeometry height="22" width="310" y="116" as="geometry" />
+        </mxCell>
+        <mxCell id="Bookings-column-5" parent="Bookings" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="Status : INTEGER" vertex="1">
+          <mxGeometry height="22" width="310" y="138" as="geometry" />
+        </mxCell>
+        <mxCell id="Bookings-column-6" parent="Bookings" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="FK  ·  RecurrenceId : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="310" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="Bookings-constraints" parent="Bookings" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=11;fontStyle=2;" value="CHECK Status 1–5 and valid UTC tick range" vertex="1">
+          <mxGeometry height="22" width="310" y="182" as="geometry" />
+        </mxCell>
+        <mxCell id="BookingAuditLogs" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;shape=swimlane;startSize=28;horizontal=1;swimlaneFillColor=#ffffff;collapsible=0;fontStyle=1;fontSize=14;strokeColor=#000000;" value="BookingAuditLogs" vertex="1">
+          <mxGeometry height="182" width="310" x="720" y="620" as="geometry" />
+        </mxCell>
+        <mxCell id="BookingAuditLogs-column-0" parent="BookingAuditLogs" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK  ·  Id : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="310" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="BookingAuditLogs-column-1" parent="BookingAuditLogs" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="FK  ·  BookingId : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="310" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="BookingAuditLogs-column-2" parent="BookingAuditLogs" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="FK  ·  ChangedByUserId : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="310" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="BookingAuditLogs-column-3" parent="BookingAuditLogs" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="Action : TEXT" vertex="1">
+          <mxGeometry height="22" width="310" y="94" as="geometry" />
+        </mxCell>
+        <mxCell id="BookingAuditLogs-column-4" parent="BookingAuditLogs" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PreviousValues : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="310" y="116" as="geometry" />
+        </mxCell>
+        <mxCell id="BookingAuditLogs-column-5" parent="BookingAuditLogs" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="NewValues : TEXT  NULL" vertex="1">
+          <mxGeometry height="22" width="310" y="138" as="geometry" />
+        </mxCell>
+        <mxCell id="BookingAuditLogs-column-6" parent="BookingAuditLogs" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="ChangedAtUtc : INTEGER" vertex="1">
+          <mxGeometry height="22" width="310" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="Notifications" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;shape=swimlane;startSize=28;horizontal=1;swimlaneFillColor=#ffffff;collapsible=0;fontStyle=1;fontSize=14;strokeColor=#000000;" value="Notifications" vertex="1">
+          <mxGeometry height="160" width="310" x="1135" y="631" as="geometry" />
+        </mxCell>
+        <mxCell id="Notifications-column-0" parent="Notifications" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK  ·  Id : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="310" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="Notifications-column-1" parent="Notifications" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="FK  ·  UserId : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="310" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="Notifications-column-2" parent="Notifications" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="FK  ·  BookingId : TEXT (GUID)  NULL" vertex="1">
+          <mxGeometry height="22" width="310" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="Notifications-column-3" parent="Notifications" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="Message : TEXT" vertex="1">
+          <mxGeometry height="22" width="310" y="94" as="geometry" />
+        </mxCell>
+        <mxCell id="Notifications-column-4" parent="Notifications" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="IsRead : INTEGER" vertex="1">
+          <mxGeometry height="22" width="310" y="116" as="geometry" />
+        </mxCell>
+        <mxCell id="Notifications-column-5" parent="Notifications" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="CreatedAtUtc : INTEGER" vertex="1">
+          <mxGeometry height="22" width="310" y="138" as="geometry" />
+        </mxCell>
+        <mxCell id="Policies" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;shape=swimlane;startSize=28;horizontal=1;swimlaneFillColor=#ffffff;collapsible=0;fontStyle=1;fontSize=14;strokeColor=#000000;" value="Policies" vertex="1">
+          <mxGeometry height="204" width="470" x="720" y="848" as="geometry" />
+        </mxCell>
+        <mxCell id="Policies-column-0" parent="Policies" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK  ·  Id : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="470" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="Policies-column-1" parent="Policies" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="MaximumRoomBookingDurationInMinutes : INTEGER" vertex="1">
+          <mxGeometry height="22" width="470" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="Policies-column-2" parent="Policies" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="MaximumDeskBookingDurationInMinutes : INTEGER" vertex="1">
+          <mxGeometry height="22" width="470" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="Policies-column-3" parent="Policies" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="MaximumDaysAheadToBook : INTEGER" vertex="1">
+          <mxGeometry height="22" width="470" y="94" as="geometry" />
+        </mxCell>
+        <mxCell id="Policies-column-4" parent="Policies" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="MaximumActiveBookings : INTEGER" vertex="1">
+          <mxGeometry height="22" width="470" y="116" as="geometry" />
+        </mxCell>
+        <mxCell id="Policies-column-5" parent="Policies" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="ApprovalCapacityThreshold : INTEGER" vertex="1">
+          <mxGeometry height="22" width="470" y="138" as="geometry" />
+        </mxCell>
+        <mxCell id="Policies-column-6" parent="Policies" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="MaximumWeeklyRecurrenceOccurrences : INTEGER" vertex="1">
+          <mxGeometry height="22" width="470" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="Policies-constraints" parent="Policies" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=11;fontStyle=2;" value="CHECK positive limits, threshold ≥ 0, recurrence 1–4" vertex="1">
+          <mxGeometry height="22" width="470" y="182" as="geometry" />
+        </mxCell>
+        <mxCell id="Offices" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;shape=swimlane;startSize=28;horizontal=1;swimlaneFillColor=#ffffff;collapsible=0;fontStyle=1;fontSize=14;strokeColor=#000000;" value="Offices" vertex="1">
+          <mxGeometry height="94" width="390" x="1500" y="75" as="geometry" />
+        </mxCell>
+        <mxCell id="Offices-column-0" parent="Offices" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK  ·  Id : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="390" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="Offices-column-1" parent="Offices" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="UK  ·  Name : TEXT" vertex="1">
+          <mxGeometry height="22" width="390" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="Offices-column-2" parent="Offices" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="Location : TEXT" vertex="1">
+          <mxGeometry height="22" width="390" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="Floors" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;shape=swimlane;startSize=28;horizontal=1;swimlaneFillColor=#ffffff;collapsible=0;fontStyle=1;fontSize=14;strokeColor=#000000;" value="Floors" vertex="1">
+          <mxGeometry height="116" width="390" x="1500" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="Floors-column-0" parent="Floors" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK  ·  Id : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="390" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="Floors-column-1" parent="Floors" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="FK  ·  OfficeId : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="390" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="Floors-column-2" parent="Floors" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="FloorNumber : INTEGER" vertex="1">
+          <mxGeometry height="22" width="390" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="Floors-constraints" parent="Floors" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=11;fontStyle=2;" value="UNIQUE (OfficeId, FloorNumber)" vertex="1">
+          <mxGeometry height="22" width="390" y="94" as="geometry" />
+        </mxCell>
+        <mxCell id="Resources" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;shape=swimlane;startSize=28;horizontal=1;swimlaneFillColor=#ffffff;collapsible=0;fontStyle=1;fontSize=14;strokeColor=#000000;" value="Resources" vertex="1">
+          <mxGeometry height="182" width="390" x="1500" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="Resources-column-0" parent="Resources" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK  ·  Id : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="390" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="Resources-column-1" parent="Resources" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="FK  ·  FloorId : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="390" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="Resources-column-2" parent="Resources" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="Name : TEXT" vertex="1">
+          <mxGeometry height="22" width="390" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="Resources-column-3" parent="Resources" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="Type : INTEGER" vertex="1">
+          <mxGeometry height="22" width="390" y="94" as="geometry" />
+        </mxCell>
+        <mxCell id="Resources-column-4" parent="Resources" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="Capacity : INTEGER" vertex="1">
+          <mxGeometry height="22" width="390" y="116" as="geometry" />
+        </mxCell>
+        <mxCell id="Resources-column-5" parent="Resources" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="IsActive : INTEGER" vertex="1">
+          <mxGeometry height="22" width="390" y="138" as="geometry" />
+        </mxCell>
+        <mxCell id="Resources-constraints" parent="Resources" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=11;fontStyle=2;" value="UNIQUE (FloorId, Name) · CHECK Type ∈ {1, 2}, Capacity &gt; 0" vertex="1">
+          <mxGeometry height="22" width="390" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="ResourceAmenities" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;shape=swimlane;startSize=28;horizontal=1;swimlaneFillColor=#ffffff;collapsible=0;fontStyle=1;fontSize=14;strokeColor=#000000;" value="ResourceAmenities" vertex="1">
+          <mxGeometry height="72" width="390" x="1500" y="674" as="geometry" />
+        </mxCell>
+        <mxCell id="ResourceAmenities-column-0" parent="ResourceAmenities" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK FK  ·  ResourceId : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="390" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="ResourceAmenities-column-1" parent="ResourceAmenities" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK FK  ·  AmenityId : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="390" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="Amenities" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;shape=swimlane;startSize=28;horizontal=1;swimlaneFillColor=#ffffff;collapsible=0;fontStyle=1;fontSize=14;strokeColor=#000000;" value="Amenities" vertex="1">
+          <mxGeometry height="72" width="390" x="1500" y="820" as="geometry" />
+        </mxCell>
+        <mxCell id="Amenities-column-0" parent="Amenities" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="PK  ·  Id : TEXT (GUID)" vertex="1">
+          <mxGeometry height="22" width="390" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="Amenities-column-1" parent="Amenities" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacingLeft=8;strokeColor=none;connectable=0;fontSize=12;" value="UK  ·  Name : TEXT" vertex="1">
+          <mxGeometry height="22" width="390" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="overlap-note" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;verticalAlign=middle;spacing=10;strokeColor=#000000;fontSize=12;connectable=0;" value="&lt;b&gt;Booking overlap prevention&lt;/b&gt;&lt;br&gt;SQLite INSERT and UPDATE triggers reject overlapping Pending or Approved bookings for the same resource. Updates exclude the row being changed. Back-to-back bookings are allowed." vertex="1">
+          <mxGeometry height="170" width="190" x="1210" y="848" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=#000000;align=left;spacing=10;strokeColor=#000000;fontSize=12;connectable=0;" value="PK = primary key · FK = foreign key · UK = unique key&lt;br&gt;Columns marked PK in the same table form one key.&lt;br&gt;Columns are NOT NULL unless marked NULL.&lt;br&gt;TEXT (GUID) identifies GUIDs stored as SQLite TEXT." vertex="1">
+          <mxGeometry height="82" width="390" x="1500" y="940" as="geometry" />
+        </mxCell>
+        <mxCell id="edge0" edge="1" parent="1" source="AspNetRoles" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="AspNetRoleClaims" value="RoleId">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge1" edge="1" parent="1" source="AspNetRoles" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="AspNetUserRoles" value="RoleId">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge2" edge="1" parent="1" source="AspNetUsers" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=0.13;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.55;entryDx=0;entryDy=0;" target="AspNetUserRoles" value="UserId">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" edge="1" parent="1" source="AspNetUsers" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=0;exitY=0.18;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="AspNetUserClaims" value="UserId">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" edge="1" parent="1" source="AspNetUsers" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=0;exitY=0.49;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="AspNetUserLogins" value="UserId">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge5" edge="1" parent="1" source="AspNetUsers" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=0;exitY=0.83;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="AspNetUserTokens" value="UserId">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge6" edge="1" parent="1" source="Teams" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERzeroToOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=0.18;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.045;entryDx=0;entryDy=0;" target="AspNetUsers" value="TeamId">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="761" y="203" />
+              <mxPoint x="662" y="203" />
+              <mxPoint x="662" y="327" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge7" edge="1" parent="1" source="AspNetUsers" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERzeroToOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=0.77;exitY=0;exitDx=0;exitDy=0;entryX=0.65;entryY=1;entryDx=0;entryDy=0;" target="Teams" value="ManagerId">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="588" y="240" />
+              <mxPoint x="870" y="240" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge8" edge="1" parent="1" source="AspNetUsers" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=0.96;exitY=0;exitDx=0;exitDy=0;entryX=0.2;entryY=1;entryDx=0;entryDy=0;" target="RefreshTokens" value="UserId">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="639" y="269" />
+              <mxPoint x="1062" y="269" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge9" edge="1" parent="1" source="RefreshTokens" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERzeroToOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;" target="RefreshTokens" value="ReplacedByTokenId">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1375" y="122" />
+              <mxPoint x="1375" y="217" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge10" edge="1" parent="1" source="Offices" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="Floors" value="OfficeId">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge11" edge="1" parent="1" source="Floors" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="Resources" value="FloorId">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge12" edge="1" parent="1" source="Resources" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="ResourceAmenities" value="ResourceId">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge13" edge="1" parent="1" source="Amenities" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="ResourceAmenities" value="AmenityId">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge14" edge="1" parent="1" source="AspNetUsers" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=1;exitY=0.19;exitDx=0;exitDy=0;entryX=0;entryY=0.47;entryDx=0;entryDy=0;" target="BookingRecurrences" value="UserId">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge15" edge="1" parent="1" source="AspNetUsers" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=1;exitY=0.12;exitDx=0;exitDy=0;entryX=0.15;entryY=0;entryDx=0;entryDy=0;" target="Bookings" value="UserId">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="680" y="355" />
+              <mxPoint x="1136" y="355" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge16" edge="1" parent="1" source="BookingRecurrences" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERzeroToOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=1;exitY=0.56;exitDx=0;exitDy=0;entryX=0;entryY=0.4;entryDx=0;entryDy=0;" target="Bookings" value="RecurrenceId">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge17" edge="1" parent="1" source="Resources" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=0;exitY=0.48;exitDx=0;exitDy=0;entryX=1;entryY=0.48;entryDx=0;entryDy=0;" target="Bookings" value="ResourceId">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge18" edge="1" parent="1" source="AspNetUsers" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=1;exitY=0.82;exitDx=0;exitDy=0;entryX=0;entryY=0.35;entryDx=0;entryDy=0;" target="BookingAuditLogs" value="ChangedByUserId">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge19" edge="1" parent="1" source="Bookings" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=0.14;exitY=1;exitDx=0;exitDy=0;entryX=0.82;entryY=0;entryDx=0;entryDy=0;" target="BookingAuditLogs" value="BookingId">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1133" y="580" />
+              <mxPoint x="974" y="580" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge20" edge="1" parent="1" source="AspNetUsers" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=1;exitY=0.65;exitDx=0;exitDy=0;entryX=0;entryY=0.6;entryDx=0;entryDy=0;" target="Notifications" value="UserId">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="640" y="555" />
+              <mxPoint x="1080" y="555" />
+              <mxPoint x="1080" y="727" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge21" edge="1" parent="1" source="Bookings" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#ffffff;startArrow=ERzeroToOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;" target="Notifications" value="BookingId">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
