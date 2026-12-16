@@ -174,7 +174,7 @@ npm.cmd --prefix e2e run test:live
 
 The repository contains test projects and runner configuration. The current test directories do not contain test cases. Add cases before using the test commands to verify behavior.
 
-- Backend tests belong in `backend/tests/WBP.UnitTests` and `backend/tests/WBP.IntegrationTests`. Frontend tests use Vitest and `frontend/src/test/setup.ts`.
+- Backend tests belong in `backend/tests/WBP.UnitTests` and `backend/tests/WBP.IntegrationTests`. Frontend tests use the Vitest configuration in `frontend/vite.config.ts`.
 - Playwright reads `e2e/tests` and starts Vite on port 4173. The live configuration reads `e2e/tests-live` and expects the HTTPS frontend on port 5173. Use an isolated database for live tests that write to the API.
 
 ## API and project documentation
