@@ -135,7 +135,8 @@ public static class DemoUserSeed
             var source = configuration is IConfigurationRoot root
                 ? root.Providers.Reverse().FirstOrDefault(provider => provider.TryGet(passwordKey, out _))?.GetType().Name
                 : null;
-            var configured = string.IsNullOrWhiteSpace(password) ? "missing" : $"set via {source ?? "configuration"}";
+            var hasPassword = !string.IsNullOrWhiteSpace(password);
+            var configured = hasPassword ? $"set via {source ?? "configuration"}" : "missing";
             if (user is null)
             {
                 var otherUser = await users.FindByEmailAsync(email);
@@ -145,9 +146,13 @@ public static class DemoUserSeed
 
             var roles = await users.GetRolesAsync(user);
             var team = user.TeamId is Guid teamId ? await database.Teams.FindAsync(teamId) : null;
-            var matches = password is not null && user.PasswordHash is not null &&
-                users.PasswordHasher.VerifyHashedPassword(user, user.PasswordHash, password) != PasswordVerificationResult.Failed;
-            var passwordStatus = string.IsNullOrWhiteSpace(password) ? "not checked" : matches ? "matches" : "does not match";
+            var passwordStatus = "not checked";
+            if (!string.IsNullOrWhiteSpace(password))
+            {
+                var matches = user.PasswordHash is not null &&
+                    users.PasswordHasher.VerifyHashedPassword(user, user.PasswordHash, password) != PasswordVerificationResult.Failed;
+                passwordStatus = matches ? "matches" : "does not match";
+            }
             Console.WriteLine($"{email}: email matches: {IsDemoIdentity(user, account.Email)}; roles: {string.Join(", ", roles)}; team: {team?.Name ?? "none"}; locked out: {await users.IsLockedOutAsync(user)}; credential {configured}; password {passwordStatus}.");
         }
 
