@@ -1,0 +1,152 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="wbp-use-cases" name="Use case diagram">
+    <mxGraphModel dx="1300" dy="950" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1300" pageHeight="950" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="system" value="Workspace Booking Platform" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;rounded=0;align=center;verticalAlign=top;spacingTop=12;fontSize=22;fontStyle=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="190" y="25" width="930" height="899" as="geometry" />
+        </mxCell>
+        <mxCell id="employee" value="" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;align=center;" vertex="1" parent="1">
+          <mxGeometry x="85" y="251" width="48" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="manager" value="" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;align=center;" vertex="1" parent="1">
+          <mxGeometry x="85" y="788" width="48" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" value="Admin" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1202" y="251" width="48" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="login" value="Log in" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;ellipse;perimeter=ellipsePerimeter;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="554" y="73" width="202" height="51" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-employee-login" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=0.83;exitY=0.14;entryX=0;entryY=0.5;" edge="1" parent="1" source="employee" target="login">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-admin-login" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=0.17;exitY=0.14;entryX=1;entryY=0.5;" edge="1" parent="1" source="admin" target="login">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="password" value="Change password" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;ellipse;perimeter=ellipsePerimeter;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="554" y="141" width="202" height="51" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-employee-password" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=0.83;exitY=0.22000000000000003;entryX=0;entryY=0.5;" edge="1" parent="1" source="employee" target="password">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-admin-password" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=0.17;exitY=0.22000000000000003;entryX=1;entryY=0.5;" edge="1" parent="1" source="admin" target="password">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="logout" value="Log out" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;ellipse;perimeter=ellipsePerimeter;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="554" y="209" width="202" height="51" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-employee-logout" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=0.83;exitY=0.30000000000000004;entryX=0;entryY=0.5;" edge="1" parent="1" source="employee" target="logout">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-admin-logout" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=0.17;exitY=0.30000000000000004;entryX=1;entryY=0.5;" edge="1" parent="1" source="admin" target="logout">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="register" value="Register&lt;br&gt;(creates an Employee account)" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;ellipse;perimeter=ellipsePerimeter;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="252" y="89" width="300" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-guest-register" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=1;exitY=0.47;entryX=0;entryY=0.5;" edge="1" parent="1" source="guest" target="register">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="search" value="Search workspace availability" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;ellipse;perimeter=ellipsePerimeter;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="252" y="281" width="300" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-employee-search" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=1;exitY=0.46;entryX=0;entryY=0.5;" edge="1" parent="1" source="employee" target="search">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="create-booking" value="Create booking" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;ellipse;perimeter=ellipsePerimeter;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="252" y="343" width="300" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-employee-create-booking" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=1;exitY=0.535;entryX=0;entryY=0.5;" edge="1" parent="1" source="employee" target="create-booking">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="recurring" value="Create recurring bookings" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;ellipse;perimeter=ellipsePerimeter;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="252" y="529" width="300" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-employee-recurring" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=1;exitY=0.76;entryX=0;entryY=0.5;" edge="1" parent="1" source="employee" target="recurring">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="view-bookings" value="View bookings and calendar" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;ellipse;perimeter=ellipsePerimeter;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="252" y="591" width="300" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-employee-view-bookings" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=1;exitY=0.835;entryX=0;entryY=0.5;" edge="1" parent="1" source="employee" target="view-bookings">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="notifications" value="View notifications" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;ellipse;perimeter=ellipsePerimeter;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="252" y="653" width="300" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-employee-notifications" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=1;exitY=0.91;entryX=0;entryY=0.5;" edge="1" parent="1" source="employee" target="notifications">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="offices" value="Manage offices and floors" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;ellipse;perimeter=ellipsePerimeter;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="773" y="281" width="290" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-admin-offices" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=0;exitY=0.47;entryX=1;entryY=0.5;" edge="1" parent="1" source="admin" target="offices">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="resources" value="Manage rooms, desks and amenities" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;ellipse;perimeter=ellipsePerimeter;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="773" y="348" width="290" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-admin-resources" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=0;exitY=0.57;entryX=1;entryY=0.5;" edge="1" parent="1" source="admin" target="resources">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="users" value="Manage users and roles" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;ellipse;perimeter=ellipsePerimeter;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="773" y="415" width="290" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-admin-users" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=0;exitY=0.6699999999999999;entryX=1;entryY=0.5;" edge="1" parent="1" source="admin" target="users">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="policy" value="Configure booking policies" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;ellipse;perimeter=ellipsePerimeter;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="773" y="482" width="290" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-admin-policy" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=0;exitY=0.77;entryX=1;entryY=0.5;" edge="1" parent="1" source="admin" target="policy">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="reports" value="View utilization reports" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;ellipse;perimeter=ellipsePerimeter;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="773" y="549" width="290" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-admin-reports" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=0;exitY=0.87;entryX=1;entryY=0.5;" edge="1" parent="1" source="admin" target="reports">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="team-bookings" value="View team bookings" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;ellipse;perimeter=ellipsePerimeter;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="252" y="775" width="300" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="approvals" value="Approve or reject booking requests" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;ellipse;perimeter=ellipsePerimeter;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="252" y="847" width="300" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-manager-team-bookings" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=1;exitY=0.48;entryX=0;entryY=0.5;" edge="1" parent="1" source="manager" target="team-bookings">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-manager-approvals" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=1;exitY=0.75;entryX=0;entryY=0.5;" edge="1" parent="1" source="manager" target="approvals">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-manager-employee" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=block;endFill=0;endSize=18;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="manager" target="employee">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="employee-label" value="Employee" vertex="1" parent="1" style="text;html=1;align=right;verticalAlign=middle;fontSize=15;fontColor=#000000;connectable=0;">
+          <mxGeometry x="5" y="275" width="72" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="manager-label" value="Manager" vertex="1" parent="1" style="text;html=1;align=right;verticalAlign=middle;fontSize=15;fontColor=#000000;connectable=0;">
+          <mxGeometry x="5" y="813" width="72" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="guest" value="Guest" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;align=center;" vertex="1" parent="1">
+          <mxGeometry x="85" y="77" width="48" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="update-booking" value="Update booking" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;ellipse;perimeter=ellipsePerimeter;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="252" y="405" width="300" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-employee-update-booking" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=1;exitY=0.61;entryX=0;entryY=0.5;" edge="1" parent="1" source="employee" target="update-booking">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cancel-booking" value="Cancel booking" style="html=1;whiteSpace=wrap;fillColor=#ffffff;fontColor=#000000;strokeColor=#000000;fontSize=15;ellipse;perimeter=ellipsePerimeter;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="252" y="467" width="300" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-employee-cancel-booking" style="rounded=0;strokeColor=#000000;startArrow=none;endArrow=none;endFill=0;endSize=13;exitX=1;exitY=0.685;entryX=0;entryY=0.5;" edge="1" parent="1" source="employee" target="cancel-booking">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
