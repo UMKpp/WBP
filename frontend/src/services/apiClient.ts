@@ -45,9 +45,9 @@ export async function apiRequest<T>(path: string, options: ApiRequest = {}, acce
 
   if (!response.ok) {
     const problem = problemDetails.safeParse(await response.json().catch(() => null))
-    const defaultMessage = response.status === 401 ? 'Please sign in to continue.'
-      : response.status === 403 ? 'You do not have permission to do that.'
-      : 'The request could not be completed. Please try again.'
+    let defaultMessage = 'The request could not be completed. Please try again.'
+    if (response.status === 401) defaultMessage = 'Please sign in to continue.'
+    else if (response.status === 403) defaultMessage = 'You do not have permission to do that.'
     const details = problem.success && response.status < 500 ? problem.data : undefined
     throw new ApiError(response.status, details?.detail || details?.title || defaultMessage, details?.errors)
   }
