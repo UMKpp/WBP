@@ -22,7 +22,7 @@ export default async function startIsolatedApi() {
     ...process.env,
     ASPNETCORE_ENVIRONMENT: 'Development',
     DOTNET_ENVIRONMENT: 'Development',
-    ASPNETCORE_HTTPS_PORT: '',
+    LocalHttpOnly: 'true',
     Logging__LogLevel__Default: 'Warning',
     Logging__EventLog__LogLevel__Default: 'None',
     ConnectionStrings__DefaultConnection: `Data Source=${databasePath}`,
