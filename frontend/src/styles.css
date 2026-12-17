@@ -121,6 +121,21 @@ h1:is(.h2, .display-5) { font-size: var(--wbp-page-heading-size); }
 .wbp-password-feedback .d-flex > .is-filled { background: var(--wbp-accent-dark); }
 .wbp-auth-panel .form-control { background: #fff; min-height: 44px; }
 .wbp-auth-panel form .btn { min-height: 44px; }
+
+.wbp-public-register .wbp-public-content {
+  display: flex;
+  flex-direction: column;
+}
+.wbp-public-register .wbp-public-content > main.container {
+  margin-block: auto;
+  padding-block: .75rem !important;
+}
+.wbp-public-register .wbp-auth-panel { padding-block: 1rem !important; }
+.wbp-public-register .wbp-auth-panel h1 { margin-bottom: .75rem !important; }
+.wbp-public-register .wbp-auth-panel form > .mb-3 { margin-bottom: .5rem !important; }
+.wbp-public-register .wbp-auth-panel .form-label { margin-bottom: .25rem; }
+.wbp-public-register .wbp-password-feedback { line-height: 1.3; }
+
 .wbp-sidebar { border-bottom: 1px solid var(--wbp-border); }
 .wbp-sidebar .nav-link { color: #364459; }
 .wbp-sidebar .nav-link:hover, .wbp-sidebar .nav-link.active {
