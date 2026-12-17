@@ -1,0 +1,59 @@
+﻿name: WBP CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Restore backend dependencies
+        run: dotnet restore backend/WBP.sln
+
+      - name: Build backend
+        run: dotnet build backend/WBP.sln --no-restore
+
+      - name: Run MSTest
+        run: dotnet test backend/WBP.sln --no-build --no-restore
+
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend
+
+      - name: Build frontend
+        run: npm --prefix frontend run build
+
+      - name: Run Vitest
+        run: npm --prefix frontend test
+
+      - name: Install E2E dependencies
+        run: npm ci --prefix e2e
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: e2e
+
+      - name: Run Playwright against isolated SQLite
+        run: npm --prefix e2e test
