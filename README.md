@@ -1,4 +1,4 @@
-﻿# Workspace Booking Platform
+# Workspace Booking Platform
 
 Workspace Booking Platform (WBP) is a web application for reserving meeting rooms and hot desks. It includes employee booking tools, manager approvals, and administration of the workspace catalog and booking policy.
 
@@ -51,8 +51,8 @@ backend/
     WBP.UnitTests/
     WBP.IntegrationTests/
 frontend/
-  src/                React pages, components, services, and test setup
-e2e/                  Playwright configuration and test directories
+  src/                React pages, components, services, and Vitest tests
+e2e/                  Playwright configuration, test server setup, and tests
 docs/                 Project documentation directory
 postman/              Postman collection directory
 .github/workflows/    GitHub Actions configuration directory
@@ -65,9 +65,17 @@ postman/              Postman collection directory
 - A current .NET 10 SDK and supported .NET and ASP.NET Core 10 runtimes.
 - Node.js 22.12 or later in the 22.x line, or Node.js 24 or later, with npm.
 - PowerShell for the commands below. Run them from the repository root unless shown otherwise.
-- SQLite runs within the API and needs no separate server. A trusted localhost development certificate is needed only for the HTTPS setup.
+- Access to the NuGet and npm package registries for dependency installation. Playwright also needs its Chromium browser download.
+- SQLite runs within the API. Use the local HTTP option if your office laptop cannot install or trust a development certificate.
 
-### 1. Configure the backend
+### 1. Install dependencies
+
+```powershell
+dotnet restore backend/WBP.sln
+npm.cmd --prefix frontend ci
+```
+
+### 2. Configure JWT signing
 
 Generate a local signing key and store it in the API project's User Secrets.
 
@@ -83,25 +91,13 @@ try {
     $wbpRandom.Dispose()
     Remove-Variable wbpSigningBytes, wbpRandom
 }
-
 ```
 
-The default JWT issuer is `WBP.API` and the audience is `WBP.Client`. Use `Jwt__SigningKey` in the environment when configuring the key outside development.
+The default JWT issuer is `WBP.API` and the audience is `WBP.Client`. If you use environment-based configuration, provide the signing key as `Jwt__SigningKey`. Keep JWT keys and demo passwords outside Git.
 
-### 2. Apply database migrations
+### 3. Initialize SQLite and seed demo accounts
 
-The default connection string is `Data Source=wbp.db`. The API uses `backend/src/WBP.API/wbp.db` by default. Override it with `ConnectionStrings__DefaultConnection` to use a separate SQLite file.
-
-```powershell
-dotnet tool restore --tool-manifest backend/.config/dotnet-tools.json
-Push-Location backend
-dotnet ef database update --project src/WBP.Infrastructure --startup-project src/WBP.API
-Pop-Location
-```
-
-The initial migration creates the tables, overlap triggers, demo catalog, and default booking policy. Use the migration history in `WBP.Infrastructure/Persistence/Migrations` when updating an existing database.
-
-### 3. Set up demo accounts
+The API uses `backend/src/WBP.API/wbp.db` by default. Set `ConnectionStrings__DefaultConnection` to a SQLite connection string to select another database. The explicit seed command below applies the EF Core migrations, prepares the demo catalog, and creates demo accounts. Regular startup does not run migrations or seed data.
 
 Set a distinct password for each account in User Secrets. Each password must be 9 to 128 characters and include an uppercase letter, a lowercase letter, a number, and a symbol.
 
@@ -128,10 +124,10 @@ try {
     Remove-Variable password, wbpDemoPasswords -ErrorAction SilentlyContinue
 }
 
-dotnet run --project backend/src/WBP.API --launch-profile https -- --seed-demo
+dotnet run --project backend/src/WBP.API --launch-profile http -- --seed-demo
 ```
 
-The Development-only seed applies pending migrations, configures the four accounts, and fills the demo floors with hot desks. To check the accounts, use `--check-demo-accounts` in place of `--seed-demo`. To reset existing demo passwords and revoke their refresh sessions, use `--reset-demo-passwords`. Stop the API before running these commands against its database.
+The seed includes four rooms, 20 named desks, and the default booking policy. Stop the API before running maintenance commands against its database. Use `--check-demo-accounts` to check the accounts or `--reset-demo-passwords` to update their passwords and revoke their refresh sessions.
 
 ### 4. Run the API and frontend
 
@@ -147,7 +143,6 @@ In a second terminal, start Vite. Keep the TLS certificate and key settings empt
 $env:VITE_API_URL = 'http://localhost:5297'
 $env:WBP_FRONTEND_TLS_CERT = ''
 $env:WBP_FRONTEND_TLS_KEY = ''
-npm.cmd --prefix frontend ci
 npm.cmd --prefix frontend run dev
 ```
 
@@ -165,10 +160,9 @@ In a second terminal, export the development certificate for Vite and start the 
 ```powershell
 New-Item -ItemType Directory -Force frontend/secrets | Out-Null
 dotnet dev-certs https --trust --export-path frontend/secrets/localhost.pem --format PEM --no-password
-if (!(Test-Path frontend/.env.local)) {
-    Copy-Item frontend/.env.example frontend/.env.local
-}
-npm.cmd --prefix frontend ci
+$env:VITE_API_URL = 'https://localhost:7093'
+$env:WBP_FRONTEND_TLS_CERT = 'secrets/localhost.pem'
+$env:WBP_FRONTEND_TLS_KEY = 'secrets/localhost.key'
 npm.cmd --prefix frontend run dev
 ```
 
@@ -192,9 +186,13 @@ npm.cmd --prefix e2e test
 - MSTest projects are under `backend/tests`. Vitest reads `frontend/src/tests`.
 - Playwright starts Vite on port 14173 and the API on port 17093 over loopback HTTP. It seeds and removes its own temporary SQLite database. Both ports must be free.
 
+## GitHub Actions
+
+[WBP CI](.github/workflows/ci.yml) runs on pushes to `main` and pull requests targeting `main`. It builds both projects and runs MSTest, Vitest, and Chromium Playwright tests. Playwright generates its own test credentials and uses a temporary SQLite database. The workflow requires no repository secrets. Open **Actions ? WBP CI** to see the results.
+
 ## API and project documentation
 
-Open [Swagger UI](https://localhost:7093/swagger) with the API running in Development for method details, request schemas, and responses. Protected requests use a bearer access token. Login, refresh, and logout use the `X-WBP-CSRF: 1` header for refresh-cookie operations.
+Open [Swagger over HTTP](http://localhost:5297/swagger) or [Swagger over HTTPS](https://localhost:7093/swagger) with the API running in Development for method details, request schemas, and responses. Protected requests use a bearer access token. Login, refresh, and logout use the `X-WBP-CSRF: 1` header for refresh-cookie operations.
 
 | Route under `/api/v1` | Purpose |
 | --- | --- |
@@ -209,4 +207,16 @@ Open [Swagger UI](https://localhost:7093/swagger) with the API running in Develo
 | `/booking-policy` | Signed-in users can read booking limits. Admins can update them. |
 | `/admin/bookings/upcoming` and `/admin/reports` | Admin dashboard bookings, utilization, and most-booked resources |
 
-The API uses UTC for booking timestamps. The frontend displays booking dates and times in the user's local time. The `docs/` and `postman/` directories are placeholders for additional project documentation and collections.
+The API uses UTC for booking timestamps. The frontend displays booking dates and times in the user's local time.
+
+- [Software design document](docs/design-document.md)
+- [API contract](docs/api-contract.md)
+- [Postman collection](postman/WBP.postman_collection.json)
+
+| Diagram | Preview | Editable file |
+| --- | --- | --- |
+| System architecture | [SVG](docs/architecture.drawio.svg) | [Draw.io](docs/architecture.drawio) |
+| Database ERD | [SVG](docs/erd.drawio.svg) | [Draw.io](docs/erd.drawio) |
+| Use cases | [SVG](docs/use-case-diagram.drawio.svg) | [Draw.io](docs/use-case-diagram.drawio) |
+| Authentication flow | [SVG](docs/authentication-flow.drawio.svg) | [Draw.io](docs/authentication-flow.drawio) |
+| Booking flow | [SVG](docs/booking-flow.drawio.svg) | [Draw.io](docs/booking-flow.drawio) |
