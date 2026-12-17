@@ -120,7 +120,7 @@ export function AvailabilityPage() {
       return
     }
     if (start.getTime() > latestBookingStart(submittedAt, policy.data.maximumDaysAheadToBook)) {
-      setError('startTime', { message: `Choose a start within ${policy.data.maximumDaysAheadToBook} days.` })
+      setError('date', { message: `Choose a start within ${policy.data.maximumDaysAheadToBook} days.` })
       return
     }
     const next = {
