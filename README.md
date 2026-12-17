@@ -21,6 +21,12 @@ New registrations receive the Employee role and join the existing Development te
 - Configurable booking limits and manager approval for rooms above the configured capacity threshold.
 - SQLite overlap prevention for Pending and Approved bookings on the same resource. Back-to-back bookings are allowed.
 
+## UI/UX Design
+
+The user interface and user experience were designed in Figma.
+
+[View Workspace Booking Platform – Figma Design](https://www.figma.com/design/hrvryysjjfKPDVA8zy6nWq/Workspace-Booking-Platform?node-id=1-5&p=f&t=j5jSZr3PPjXjbY6h-0)
+
 ## Technology and architecture
 
 | Area | Technologies |
