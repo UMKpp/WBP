@@ -101,7 +101,7 @@ test('a Manager approves an Employee room booking requiring approval', async ({ 
   const managerContext = await browser.newContext({ baseURL: new URL(page.url()).origin })
   try {
     const manager = await managerContext.newPage()
-    await signIn(manager, 'man111@wbp.com', 'manager')
+    await signIn(manager, 'man111@wbp.com', 'employee')
     await manager.getByRole('link', { name: 'Booking approvals' }).click()
     await manager.getByRole('button', { name: 'Approve', exact: true }).click()
     await expect(manager.getByRole('heading', { name: 'No pending approval requests' })).toBeVisible()

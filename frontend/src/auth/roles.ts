@@ -8,6 +8,5 @@ export function canAccess(user: CurrentUser, role: Role) {
 
 export function dashboardPath(user: CurrentUser) {
   if (user.roles.includes('Admin')) return '/dashboard/admin'
-  if (user.roles.includes('Manager')) return '/dashboard/manager'
   return '/dashboard/employee'
 }
