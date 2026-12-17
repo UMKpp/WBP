@@ -19,7 +19,6 @@ import { AdminPolicyPage } from './pages/AdminPolicyPage'
 import { EmployeeDashboardPage } from './pages/EmployeeDashboardPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
-import { ManagerDashboardPage } from './pages/ManagerDashboardPage'
 import { NotificationsPage } from './pages/NotificationsPage'
 import { RegistrationPage } from './pages/RegistrationPage'
 import { ForbiddenPage, NotFoundPage } from './pages/RouteMessagePage'
@@ -86,8 +85,7 @@ export function App() {
               <Route path="/notifications" element={<NotificationsPage />} />
             </Route>
             <Route element={<ProtectedRoute role="Manager" />}>
-              <Route path="/dashboard/manager" element={<ManagerDashboardPage />} />
-              <Route path="/manager/bookings" element={<TeamBookingsPage />} />
+              <Route path="/dashboard/manager" element={<TeamBookingsPage />} />
               <Route path="/manager/approvals" element={<BookingApprovalsPage />} />
             </Route>
             <Route element={<ProtectedRoute role="Admin" />}>

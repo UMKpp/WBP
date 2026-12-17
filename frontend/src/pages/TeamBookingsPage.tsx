@@ -1,5 +1,5 @@
 ﻿import { useQuery } from '@tanstack/react-query'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { PageHeading, Pagination } from '../components/BookingUi'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
 import { TeamBookingList } from '../components/TeamBookingList'
@@ -27,9 +27,7 @@ export function TeamBookingsPage() {
 
   return (
     <>
-      <PageHeading title="Team bookings">
-        <Link to="/manager/approvals" className="btn btn-outline-primary">Review approvals</Link>
-      </PageHeading>
+      <PageHeading title="Team workspace" />
       <div className="mb-3 wbp-input-width">
         <label className="form-label" htmlFor="team-booking-status">Status</label>
         <select id="team-booking-status" className="form-select" value={status ?? ''} onChange={event => {

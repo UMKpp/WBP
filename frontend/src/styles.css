@@ -9,7 +9,6 @@
   --wbp-control-size: .9375rem;
   --wbp-secondary-size: .875rem;
   --wbp-badge-size: .8125rem;
-  --wbp-credit-size: .75rem;
   --bs-body-color: #1d2939;
   --bs-body-bg: var(--wbp-surface);
   --bs-body-font-size: var(--wbp-body-size);
@@ -259,21 +258,16 @@ h1:is(.h2, .display-5) { font-size: var(--wbp-page-heading-size); }
 .wbp-icon {
   display: inline-block;
   flex: none;
-  font: normal 1.125rem/1 'WBP Uicons';
+  width: 1em;
+  height: 1em;
+  fill: currentColor;
+  font-size: 1.125rem;
   vertical-align: -.125em;
-  -webkit-font-smoothing: antialiased;
-}
-
-@font-face {
-  font-family: 'WBP Uicons';
-  src: url('./assets/fonts/flaticon-uicons-rounded.woff') format('woff');
-  font-display: block;
 }
 
 .btn .wbp-icon { font-size: 1em; }
 .wbp-header .navbar-toggler .wbp-icon { font-size: 1.25rem; }
 .wbp-sidebar .nav-link { display: flex; align-items: center; gap: .65rem; }
-.wbp-icon-credit { padding: .5rem .7rem 0; color: #64748b; font-size: var(--wbp-credit-size); }
 .wbp-dashboard-summary-card > .wbp-icon,
 .wbp-admin-action > .wbp-icon { color: var(--wbp-accent); }
 .wbp-dashboard-workspace { background: #f3f5f9; }
