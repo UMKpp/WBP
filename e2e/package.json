@@ -4,10 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "test": "playwright test",
-    "test:live": "playwright test --config playwright.live.config.ts"
+    "test": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2"
+    "@playwright/test": "1.65.2",
+    "@types/node": "^26.6.12"
   }
 }
