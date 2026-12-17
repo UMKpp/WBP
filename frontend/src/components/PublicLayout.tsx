@@ -27,16 +27,6 @@ export function PublicLayout() {
       <header className={backgroundClass ? 'wbp-public-header' : 'wbp-header border-bottom bg-white'}>
         <div className="container d-flex flex-wrap align-items-center justify-content-between gap-2 py-3">
           <Brand />
-          <nav className="d-flex flex-wrap gap-2" aria-label="Public navigation">
-            {auth.status === 'authenticated' ? (
-              <Link className="btn btn-sm btn-outline-primary" to="/dashboard">Dashboard</Link>
-            ) : (
-              <>
-                <Link className="btn btn-outline-primary" to="/login">Sign in</Link>
-                <Link className="btn btn-primary" to="/register">Register</Link>
-              </>
-            )}
-          </nav>
         </div>
       </header>
       <div className="wbp-public-content">
