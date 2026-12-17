@@ -98,7 +98,11 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+var localHttpOnly = app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("LocalHttpOnly");
+if (!localHttpOnly)
+{
+    app.UseHttpsRedirection();
+}
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseCors();
