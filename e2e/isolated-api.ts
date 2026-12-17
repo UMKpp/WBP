@@ -1,4 +1,5 @@
 ﻿import { spawn, spawnSync } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -8,12 +9,15 @@ import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 
 export default async function startIsolatedApi() {
-  const directory = await mkdtemp(join(tmpdir(), 'wbp-playwright-'))
-  const project = fileURLToPath(new URL('../backend/src/WBP.API/', import.meta.url))
-  const apiOutput = join(directory, 'api')
-  const apiDll = join(apiOutput, 'WBP.API.dll')
+  // Keep the test database and build output in a fresh temporary directory.
+  const testDirectory = await mkdtemp(join(tmpdir(), 'wbp-playwright-'))
+  const projectDirectory = fileURLToPath(new URL('../backend/src/WBP.API/', import.meta.url))
+  const buildDirectory = join(testDirectory, 'api')
+  const apiDll = join(buildDirectory, 'WBP.API.dll')
+  const databasePath = join(testDirectory, 'playwright.db')
   const password = `Aa1!${randomBytes(12).toString('hex')}`
   const apiAddress = 'http://127.0.0.1:17093'
+  const healthUrl = `${apiAddress}/health`
   const environment = {
     ...process.env,
     ASPNETCORE_ENVIRONMENT: 'Development',
@@ -21,7 +25,7 @@ export default async function startIsolatedApi() {
     ASPNETCORE_HTTPS_PORT: '',
     Logging__LogLevel__Default: 'Warning',
     Logging__EventLog__LogLevel__Default: 'None',
-    ConnectionStrings__DefaultConnection: `Data Source=${join(directory, 'playwright.db')}`,
+    ConnectionStrings__DefaultConnection: `Data Source=${databasePath}`,
     Jwt__Issuer: 'wbp-playwright',
     Jwt__Audience: 'wbp-playwright-client',
     Jwt__SigningKey: randomBytes(32).toString('hex'),
@@ -31,34 +35,49 @@ export default async function startIsolatedApi() {
     DemoUsers__Employee1__Password: password,
     DemoUsers__Employee2__Password: password,
   }
-  let api: ReturnType<typeof spawn> | undefined
+  let api: ChildProcess | undefined
+
+  async function checkHealth() {
+    try {
+      return await fetch(healthUrl, { signal: AbortSignal.timeout(1000) })
+    } catch {
+      return null
+    }
+  }
 
   async function cleanup() {
-    if (api?.pid && api.exitCode === null && api.signalCode === null) {
+    if (api && api.pid && api.exitCode === null && api.signalCode === null) {
+      // Listen before stopping the API, then wait for it to release SQLite.
       const exited = once(api, 'exit')
       api.kill()
       await exited
     }
-    await rm(directory, { recursive: true, force: true })
+    await rm(testDirectory, { recursive: true, force: true })
   }
 
   try {
-    const existingServer = await fetch(`${apiAddress}/health`, { signal: AbortSignal.timeout(1000) }).catch(() => null)
-    if (existingServer) throw new Error('Port 17093 is already serving an API. Stop that instance before running Playwright.')
-    const build = spawnSync('dotnet', ['build', '--no-restore', '--output', apiOutput], {
-      cwd: project, stdio: 'inherit', timeout: 120_000,
-    })
-    if (build.status !== 0) throw build.error ?? new Error('Could not build the isolated Playwright API.')
-    const seed = spawnSync('dotnet', [apiDll, '--seed-demo'], {
-      cwd: project, env: environment, stdio: 'inherit', timeout: 60_000,
-    })
-    if (seed.status !== 0) throw seed.error ?? new Error('Could not seed the temporary Playwright database.')
+    if (await checkHealth()) {
+      throw new Error('Port 17093 is already serving an API. Stop that instance before running Playwright.')
+    }
 
-    api = spawn('dotnet', [apiDll, '--urls', apiAddress], { cwd: project, env: environment, stdio: 'inherit' })
+    // Build the API before applying migrations and seeding the temporary database.
+    const build = spawnSync('dotnet', ['build', '--no-restore', '--output', buildDirectory], {
+      cwd: projectDirectory, stdio: 'inherit', timeout: 120_000,
+    })
+    if (build.error) throw build.error
+    if (build.status !== 0) throw new Error('Could not build the isolated Playwright API.')
+    const seed = spawnSync('dotnet', [apiDll, '--seed-demo'], {
+      cwd: projectDirectory, env: environment, stdio: 'inherit', timeout: 60_000,
+    })
+    if (seed.error) throw seed.error
+    if (seed.status !== 0) throw new Error('Could not seed the temporary Playwright database.')
+
+    // Start the API and wait until it answers the health check.
+    api = spawn('dotnet', [apiDll, '--urls', apiAddress], { cwd: projectDirectory, env: environment, stdio: 'inherit' })
     for (let attempt = 0; attempt < 100; attempt++) {
-      if (!api.pid || api.exitCode !== null) break
-      const health = await fetch(`${apiAddress}/health`, { signal: AbortSignal.timeout(1000) }).catch(() => null)
-      if (health?.ok) {
+      if (!api.pid || api.exitCode !== null || api.signalCode !== null) break
+      const health = await checkHealth()
+      if (health && health.ok) {
         process.env.WBP_PLAYWRIGHT_PASSWORD = password
         return cleanup
       }
