@@ -50,7 +50,7 @@ export function RegistrationPage() {
           {isSubmitting ? 'Creating account…' : 'Create account'}
         </button>
       </form>
-      <p className="mt-4 mb-0">Already have an account? <Link to="/login" className="fw-semibold">Sign in</Link></p>
+      <p className="mt-2 mb-0">Already have an account? <Link to="/login" className="fw-semibold">Sign in</Link></p>
     </AuthForm>
   )
 }
