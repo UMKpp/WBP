@@ -15,7 +15,6 @@ import { ErrorState } from './States'
 const dashboardLinks: { role: Role; label: string; path: string; icon: WorkspaceIconName }[] = [
   { role: 'Employee', label: 'Dashboard', path: '/dashboard/employee', icon: 'dashboard' },
   { role: 'Manager', label: 'Team workspace', path: '/dashboard/manager', icon: 'users' },
-  { role: 'Admin', label: 'Administration', path: '/dashboard/admin', icon: 'dashboard' },
 ]
 
 export function WorkspaceLayout() {
