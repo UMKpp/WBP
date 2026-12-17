@@ -78,8 +78,18 @@ internal static class AuthConfiguration
                         }
 
                         var database = context.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
-                        var securityStamp = await database.Users.Where(user => user.Id == userId)
-                            .Select(user => user.SecurityStamp).SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+                        var requestAborted = context.HttpContext.RequestAborted;
+                        string? securityStamp;
+                        try
+                        {
+                            securityStamp = await database.Users.Where(user => user.Id == userId)
+                                .Select(user => user.SecurityStamp).SingleOrDefaultAsync(requestAborted);
+                        }
+                        catch (OperationCanceledException) when (requestAborted.IsCancellationRequested)
+                        {
+                            context.Fail("The request was cancelled before the security stamp could be checked.");
+                            return;
+                        }
                         var tokenStampHash = context.Principal?.FindFirstValue(JwtTokens.SecurityStampClaim);
                         if (securityStamp is null || JwtTokens.HashSecurityStamp(securityStamp) != tokenStampHash)
                         {
