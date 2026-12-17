@@ -18,11 +18,10 @@ export function ManagerDashboardPage() {
 
   return (
     <>
-      <PageHeading title="ManagerDashboard" />
+      <PageHeading title="Team workspace" />
       <nav className="d-flex flex-wrap gap-2 mb-4" aria-label="Manager shortcuts">
         <Link className="btn btn-primary" to="/manager/approvals"><WorkspaceIcon name="approved" /> Review approvals</Link>
         <Link className="btn btn-outline-secondary" to="/manager/bookings"><WorkspaceIcon name="users" /> View team bookings</Link>
-        <Link className="btn btn-outline-secondary" to="/dashboard/employee"><WorkspaceIcon name="dashboard" /> Open my workspace</Link>
       </nav>
       <div className="row g-3">
         {([{
