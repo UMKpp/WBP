@@ -55,3 +55,4 @@ coverage/
 *.trx
 *.coverage
 *.coveragexml
+*.cobertura.xml
