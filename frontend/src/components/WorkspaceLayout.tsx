@@ -90,10 +90,7 @@ export function WorkspaceLayout() {
                 </NavLink>
               ))}
               {canAccess(user, 'Manager') && (
-                <>
-                  <NavLink to="/manager/bookings" className="nav-link" onClick={() => setMenuOpen(false)}><WorkspaceIcon name="users" /> Team bookings</NavLink>
-                  <NavLink to="/manager/approvals" className="nav-link" onClick={() => setMenuOpen(false)}><WorkspaceIcon name="approved" /> Booking approvals</NavLink>
-                </>
+                <NavLink to="/manager/approvals" className="nav-link" onClick={() => setMenuOpen(false)}><WorkspaceIcon name="approved" /> Booking approvals</NavLink>
               )}
               {canAccess(user, 'Employee') && (
                 <>
