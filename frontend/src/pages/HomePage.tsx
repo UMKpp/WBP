@@ -6,7 +6,7 @@ export function HomePage() {
   return (
     <main className="container py-5">
       <section className="wbp-panel p-4 p-md-5 my-lg-4">
-        <div className="row align-items-center gy-4">
+        <div className="row align-items-start gy-4">
           <div className="col-lg-7">
             <h1 className="display-5 fw-semibold mb-3">Workspace Booking Platform</h1>
             {auth.status === 'authenticated' ? (
