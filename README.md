@@ -65,7 +65,7 @@ postman/              Postman collection directory
 - A current .NET 10 SDK and supported .NET and ASP.NET Core 10 runtimes.
 - Node.js 22.12 or later in the 22.x line, or Node.js 24 or later, with npm.
 - PowerShell for the commands below. Run them from the repository root unless shown otherwise.
-- A trusted localhost HTTPS development certificate. SQLite runs within the API and needs no separate server.
+- SQLite runs within the API and needs no separate server. A trusted localhost development certificate is needed only for the HTTPS setup.
 
 ### 1. Configure the backend
 
@@ -84,7 +84,6 @@ try {
     Remove-Variable wbpSigningBytes, wbpRandom
 }
 
-dotnet dev-certs https --trust
 ```
 
 The default JWT issuer is `WBP.API` and the audience is `WBP.Client`. Use `Jwt__SigningKey` in the environment when configuring the key outside development.
@@ -136,9 +135,28 @@ The Development-only seed applies pending migrations, configures the four accoun
 
 ### 4. Run the API and frontend
 
-Start the backend in one terminal.
+For local HTTP, start the backend in one terminal.
 
 ```powershell
+dotnet run --project backend/src/WBP.API --launch-profile http
+```
+
+In a second terminal, start Vite. Keep the TLS certificate and key settings empty for this session.
+
+```powershell
+$env:VITE_API_URL = 'http://localhost:5297'
+$env:WBP_FRONTEND_TLS_CERT = ''
+$env:WBP_FRONTEND_TLS_KEY = ''
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run dev
+```
+
+Open [the local frontend](http://localhost:5173). Use the same loopback hostname for both services.
+
+For local HTTPS, start the backend in one terminal.
+
+```powershell
+dotnet dev-certs https --trust
 dotnet run --project backend/src/WBP.API --launch-profile https
 ```
 
@@ -169,13 +187,10 @@ npm.cmd --prefix frontend test
 npm.cmd --prefix e2e ci
 npm.cmd --prefix e2e exec -- playwright install chromium
 npm.cmd --prefix e2e test
-npm.cmd --prefix e2e run test:live
 ```
 
-The repository contains test projects and runner configuration. The current test directories do not contain test cases. Add cases before using the test commands to verify behavior.
-
-- Backend tests belong in `backend/tests/WBP.UnitTests` and `backend/tests/WBP.IntegrationTests`. Frontend tests use the Vitest configuration in `frontend/vite.config.ts`.
-- Playwright reads `e2e/tests` and starts Vite on port 4173. The live configuration reads `e2e/tests-live` and expects the HTTPS frontend on port 5173. Use an isolated database for live tests that write to the API.
+- MSTest projects are under `backend/tests`. Vitest reads `frontend/src/tests`.
+- Playwright starts Vite on port 14173 and the API on port 17093 over loopback HTTP. It seeds and removes its own temporary SQLite database. Both ports must be free.
 
 ## API and project documentation
 
