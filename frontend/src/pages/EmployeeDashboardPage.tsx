@@ -3,10 +3,13 @@ import { Link } from 'react-router'
 import { BookingList } from '../components/BookingUi'
 import { DashboardSummaryCard } from '../components/DashboardSummaryCard'
 import { ErrorState, LoadingState } from '../components/States'
+import { useAuth } from '../hooks/useAuth'
 import { errorMessage } from '../services/apiClient'
 import { getUpcomingBookings } from '../services/bookingApi'
 
 export function EmployeeDashboardPage() {
+  const auth = useAuth()
+  const isManager = auth.status === 'authenticated' && auth.user.roles.includes('Manager')
   const upcoming = useQuery({
     queryKey: ['bookings', 'overview'],
     queryFn: ({ signal }) => getUpcomingBookings(signal),
@@ -16,7 +19,7 @@ export function EmployeeDashboardPage() {
   return (
     <div className="wbp-dashboard">
       <header className="mb-4">
-        <h1 className="mb-0">Employee Dashboard</h1>
+        <h1 className="mb-0">{isManager ? 'Manager Dashboard' : 'Employee Dashboard'}</h1>
       </header>
       {upcoming.isPending && <LoadingState message="Loading your bookings..." />}
       {upcoming.isError && <ErrorState message={errorMessage(upcoming.error)} retry={() => { void upcoming.refetch() }} />}
