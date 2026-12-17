@@ -9,7 +9,6 @@ export function HomePage() {
         <div className="row align-items-center gy-4">
           <div className="col-lg-7">
             <h1 className="display-5 fw-semibold mb-3">Workspace Booking Platform</h1>
-            <p className="lead mb-4">Find and book meeting rooms and hot desks, manage your reservations, and keep your workspace organised in one place.</p>
             {auth.status === 'authenticated' ? (
               <Link to="/dashboard" className="btn btn-primary">Open dashboard</Link>
             ) : (
